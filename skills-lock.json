@@ -1,0 +1,33 @@
+{
+  "skills": {
+    "add-assets": {
+      "commit": "53676bd2a524989745ce7cbd4128c17e8a20dd3d",
+      "computedHash": "388bb9e623903b05639559430331d27ae81c05fe946d8a64efab1da18eca5024",
+      "skillPath": "skills/add-assets/SKILL.md",
+      "source": "PlayableIntelligence/game-creator",
+      "sourceType": "github"
+    },
+    "game-assets": {
+      "commit": "53676bd2a524989745ce7cbd4128c17e8a20dd3d",
+      "computedHash": "b1e012530399ee4beca091c8a989b5330ad3d5d4417e0b5c5cb8cb6aea6681b3",
+      "skillPath": "skills/game-assets/SKILL.md",
+      "source": "opusgamelabs/game-creator",
+      "sourceType": "github"
+    },
+    "make-game": {
+      "commit": "53676bd2a524989745ce7cbd4128c17e8a20dd3d",
+      "computedHash": "bbea741aa3a17172bed90ef5394454c949cc466c5b5f2c7b87b885d4ec7f876f",
+      "skillPath": "skills/make-game/SKILL.md",
+      "source": "opusgamelabs/game-creator",
+      "sourceType": "github"
+    },
+    "phaser": {
+      "commit": "53676bd2a524989745ce7cbd4128c17e8a20dd3d",
+      "computedHash": "623a157e5b5a663fd28c73f43753ce45d1aaa0ca879525e7755dd4805167456a",
+      "skillPath": "skills/phaser/SKILL.md",
+      "source": "PlayableIntelligence/game-creator",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
