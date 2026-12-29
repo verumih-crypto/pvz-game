@@ -39,6 +39,38 @@ export class Preloader extends Scene
 
     create ()
     {
+        this.createSunTexture();
         this.scene.start('MainMenu');
+    }
+
+    // Рисуем солнце кодом: жёлтый круг с лучами. Позже заменим картинкой.
+    private createSunTexture ()
+    {
+        const size = 80;
+        const center = size / 2;
+        const g = this.make.graphics({ x: 0, y: 0 }, false);
+
+        // Лучи
+        g.fillStyle(0xffd53d, 1);
+        for (let i = 0; i < 12; i++)
+        {
+            const angle = (Math.PI * 2 * i) / 12;
+            const x1 = center + Math.cos(angle - 0.14) * 22;
+            const y1 = center + Math.sin(angle - 0.14) * 22;
+            const x2 = center + Math.cos(angle + 0.14) * 22;
+            const y2 = center + Math.sin(angle + 0.14) * 22;
+            const x3 = center + Math.cos(angle) * 38;
+            const y3 = center + Math.sin(angle) * 38;
+            g.fillTriangle(x1, y1, x2, y2, x3, y3);
+        }
+
+        // Сам круг
+        g.fillStyle(0xffe95c, 1);
+        g.fillCircle(center, center, 24);
+        g.lineStyle(3, 0xffb300, 1);
+        g.strokeCircle(center, center, 24);
+
+        g.generateTexture('sun', size, size);
+        g.destroy();
     }
 }
