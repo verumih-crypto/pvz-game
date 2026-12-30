@@ -1,7 +1,7 @@
 import { Scene } from 'phaser';
 import {
     BOARD, CELL_W, CELL_H, SUN, CARD, COMBAT, PLANTS, PLANT_ORDER, PlantId,
-    ZOMBIE_SPAWN, cellCenter
+    ZOMBIE_SPAWN, STAND, ZOMBIES, cellCenter
 } from '../settings';
 import { Sun } from '../objects/Sun';
 import { Plant } from '../objects/Plant';
@@ -38,6 +38,9 @@ export class Game extends Scene
     // Сколько зомби уже вышло — чтобы брать тип из списка по порядку
     private zombiesSpawned = 0;
 
+    // Все зомби уровня уже вышли?
+    private allSpawned = false;
+
     // Бой уже проигран? Тогда не спавним больше ничего
     private gameOver = false;
 
@@ -56,6 +59,7 @@ export class Game extends Scene
         this.cards = [];
         this.occupied.clear();
         this.zombiesSpawned = 0;
+        this.allSpawned = false;
         this.gameOver = false;
         this.selectedPlant = null;
 
@@ -80,15 +84,20 @@ export class Game extends Scene
         });
         this.spawnSun();
 
-        // Зомби выходят по таймеру
-        this.time.delayedCall(ZOMBIE_SPAWN.firstDelay, () => {
+        // Зомби выходят по очереди, пока не кончится список уровня
+        const spawnNext = () => {
+            if (this.gameOver) return;
+
+            if (this.zombiesSpawned >= ZOMBIE_SPAWN.order.length)
+            {
+                this.allSpawned = true;
+                return;
+            }
+
             this.spawnZombie();
-            this.time.addEvent({
-                delay: ZOMBIE_SPAWN.interval,
-                loop: true,
-                callback: () => this.spawnZombie()
-            });
-        });
+            this.time.delayedCall(ZOMBIE_SPAWN.interval, spawnNext);
+        };
+        this.time.delayedCall(ZOMBIE_SPAWN.firstDelay, spawnNext);
 
         // Убираем всё с поля при выходе с экрана
         this.events.once('shutdown', () => {
@@ -237,7 +246,11 @@ export class Game extends Scene
         const def = PLANTS[id];
         const center = cellCenter(col, row);
 
-        const plant = new Plant(this, id, col, row, center.x, center.y);
+        // Низ растения на несколько пикселей выше нижнего края клетки
+        const bottom = BOARD.top + (row + 1) * CELL_H - STAND.bottomGap;
+        const y = bottom - def.height / 2;
+
+        const plant = new Plant(this, id, col, row, center.x, y);
         const baseScale = def.height / plant.sprite.height;
 
         // Растение «вырастает» из земли
@@ -322,11 +335,17 @@ export class Game extends Scene
         if (this.gameOver) return;
 
         const order = ZOMBIE_SPAWN.order;
-        const id = order[this.zombiesSpawned % order.length];
+        if (this.zombiesSpawned >= order.length) return;
+
+        const id = order[this.zombiesSpawned];
         this.zombiesSpawned++;
 
         const row = Math.floor(Math.random() * BOARD.rows);
-        const y = cellCenter(0, row).y + 4;
+
+        // Ноги зомби на несколько пикселей выше нижнего края клетки — картинка ставится по низу
+        const def = ZOMBIES[id];
+        const bottom = BOARD.top + (row + 1) * CELL_H - STAND.bottomGap;
+        const y = bottom - def.height / 2;
 
         this.zombies.push(new Zombie(this, id, row, BOARD.right + 40, y));
     }
@@ -365,6 +384,14 @@ export class Game extends Scene
         if (this.gameOver) return;
         this.gameOver = true;
         this.scene.start('GameOver');
+    }
+
+    // Все зомби побеждены — победа
+    private winGame ()
+    {
+        if (this.gameOver) return;
+        this.gameOver = true;
+        this.scene.start('Win');
     }
 
     update (_time: number, delta: number)
@@ -437,5 +464,11 @@ export class Game extends Scene
         this.zombies = this.zombies.filter((zombie) => !zombie.isDead);
         this.peas = this.peas.filter((pea) => !pea.isDead);
         this.plants = this.plants.filter((plant) => !plant.isDead);
+
+        // Все зомби вышли и побеждены — победа
+        if (this.allSpawned && this.zombies.length === 0)
+        {
+            this.winGame();
+        }
     }
 }

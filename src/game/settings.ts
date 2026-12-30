@@ -73,9 +73,9 @@ export const COMBAT = {
 export type ZombieId = 'zombie' | 'zombie-cone' | 'zombie-bucket';
 
 export const ZOMBIES: Record<ZombieId, { name: string; texture: string; hp: number; speed: number; height: number }> = {
-    zombie: { name: 'Зомби', texture: 'zombie', hp: 100, speed: 14, height: 96 },
-    'zombie-cone': { name: 'Зомби в конусе', texture: 'zombie-cone', hp: 200, speed: 14, height: 96 },
-    'zombie-bucket': { name: 'Зомби в ведре', texture: 'zombie-bucket', hp: 350, speed: 12, height: 96 }
+    zombie: { name: 'Зомби', texture: 'zombie', hp: 100, speed: 14, height: 86 },
+    'zombie-cone': { name: 'Зомби в конусе', texture: 'zombie-cone', hp: 200, speed: 14, height: 86 },
+    'zombie-bucket': { name: 'Зомби в ведре', texture: 'zombie-bucket', hp: 350, speed: 12, height: 86 }
 };
 
 // Откуда и как часто выходят зомби (одна простая волна на один уровень)
@@ -86,6 +86,12 @@ export const ZOMBIE_SPAWN = {
     interval: 9000,
     // Кто выходит по порядку (потом список повторяется)
     order: ['zombie', 'zombie', 'zombie', 'zombie-cone', 'zombie', 'zombie', 'zombie-bucket'] as ZombieId[]
+} as const;
+
+// Как стоит на клетке растение и зомби: их низ (ноги) чуть выше нижнего края клетки
+export const STAND = {
+    // Насколько низ растения и ноги зомби выше нижнего края клетки (пикселей)
+    bottomGap: 5
 } as const;
 
 // Центр клетки газона по её номеру (колонка и ряд считаются с нуля)
