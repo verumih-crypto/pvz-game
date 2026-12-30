@@ -1,14 +1,29 @@
 import { Scene } from 'phaser';
-import { BOARD, CELL_W, CELL_H, SUN, cellCenter } from '../settings';
+import { BOARD, CELL_W, CELL_H, SUN, CARD, PLANTS, PLANT_ORDER, PlantId, cellCenter } from '../settings';
 import { Sun } from '../objects/Sun';
 
-// Сам бой. Пока есть: газон, сетка клеток, падающее солнце и счётчик солнца.
+// Одна карточка растения внизу экрана
+type PlantCard = {
+    id: PlantId;
+    container: Phaser.GameObjects.Container;
+    bg: Phaser.GameObjects.Rectangle;
+    image: Phaser.GameObjects.Image;
+};
+
+// Сам бой: газон, сетка, солнце, карточки растений и посадка.
+// Зомби и стрельба будут на следующем шаге.
 export class Game extends Scene
 {
     private sunAmount = SUN.startAmount;
     private suns: Sun[] = [];
     private sunText!: Phaser.GameObjects.Text;
     private highlight!: Phaser.GameObjects.Rectangle;
+
+    private cards: PlantCard[] = [];
+    private selectedPlant: PlantId | null = null;
+
+    // Какие клетки уже заняты растением
+    private occupied = new Set<string>();
 
     constructor ()
     {
@@ -23,6 +38,12 @@ export class Game extends Scene
         this.drawGrid();
         this.createHighlight();
         this.createSunCounter();
+        this.createPlantCards();
+
+        // Щелчок по газону сажает выбранное растение
+        this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+            this.onFieldClick(pointer.x, pointer.y);
+        });
 
         // Солнце падает по таймеру, плюс одно падает сразу
         this.time.addEvent({
@@ -31,11 +52,6 @@ export class Game extends Scene
             callback: () => this.spawnSun()
         });
         this.spawnSun();
-
-        this.add.text(this.scale.width - 20, this.scale.height - 20, 'Нажми на солнце, чтобы собрать его', {
-            fontFamily: 'Arial', fontSize: 18, color: '#ffffff',
-            stroke: '#000000', strokeThickness: 4
-        }).setOrigin(1, 1).setDepth(40);
 
         // Убираем солнца при выходе с экрана
         this.events.once('shutdown', () => {
@@ -99,6 +115,112 @@ export class Game extends Scene
         }).setOrigin(0, 0.5).setDepth(31);
     }
 
+    // Карточки растений внизу экрана
+    private createPlantCards ()
+    {
+        const y = this.scale.height - CARD.marginBottom - CARD.height / 2;
+
+        PLANT_ORDER.forEach((id, index) => {
+            const def = PLANTS[id];
+            const x = CARD.marginLeft + index * (CARD.width + CARD.gap) + CARD.width / 2;
+
+            const container = this.add.container(x, y).setDepth(60);
+
+            // Подложка карточки
+            const bg = this.add.rectangle(0, 0, CARD.width, CARD.height, 0x6b4423, 0.95)
+                .setStrokeStyle(3, 0xd9a441);
+
+            // Картинка растения, вписанная в верх карточки
+            const image = this.add.image(0, -8, def.texture);
+            const fit = Math.min(68 / image.width, 56 / image.height);
+            image.setScale(fit);
+
+            // Цена внизу справа
+            const costText = this.add.text(CARD.width / 2 - 10, CARD.height / 2 - 10, `${def.cost}`, {
+                fontFamily: 'Arial Black', fontSize: 18, color: '#ffe95c',
+                stroke: '#3b2b00', strokeThickness: 4
+            }).setOrigin(1, 0.5);
+
+            const costSun = this.add.image(CARD.width / 2 - 14 - costText.width, CARD.height / 2 - 10, 'sun')
+                .setScale(0.32);
+
+            container.add([bg, image, costText, costSun]);
+
+            // Щелчок по карточке выбирает растение
+            container.setSize(CARD.width, CARD.height);
+            container.setInteractive({ useHandCursor: true });
+            container.on('pointerdown', () => {
+                this.selectedPlant = this.selectedPlant === id ? null : id;
+                this.refreshCards();
+            });
+
+            this.cards.push({ id, container, bg, image });
+        });
+
+        this.refreshCards();
+    }
+
+    // Обновляем вид карточек: хватает ли солнца и какое выбрано
+    private refreshCards ()
+    {
+        this.cards.forEach((card) => {
+            const def = PLANTS[card.id];
+            const affordable = this.sunAmount >= def.cost;
+            const selected = this.selectedPlant === card.id;
+
+            card.image.setAlpha(affordable ? 1 : 0.45);
+            card.container.setAlpha(affordable ? 1 : 0.7);
+            card.bg.setFillStyle(0x6b4423, 0.95);
+            card.bg.setStrokeStyle(selected ? 5 : 3, selected ? 0xffe95c : 0xd9a441);
+        });
+    }
+
+    // Щелчок по газону: если что-то выбрано — сажаем
+    private onFieldClick (x: number, y: number)
+    {
+        if (!this.selectedPlant) return;
+
+        const cell = this.cellAt(x, y);
+        if (!cell) return;
+
+        const def = PLANTS[this.selectedPlant];
+
+        // Нет солнца или клетка занята — ничего не делаем
+        if (this.sunAmount < def.cost) return;
+        if (this.occupied.has(`${cell.col},${cell.row}`)) return;
+
+        this.plant(this.selectedPlant, cell.col, cell.row);
+    }
+
+    // Сажаем растение в клетку
+    private plant (id: PlantId, col: number, row: number)
+    {
+        const def = PLANTS[id];
+        const center = cellCenter(col, row);
+
+        const sprite = this.add.image(center.x, center.y, def.texture)
+            .setDepth(25 + row);
+
+        // Подгоняем размер под клетку: высота растения — def.height
+        const baseScale = def.height / sprite.height;
+        sprite.setScale(baseScale * 0.3);
+
+        // Растение «вырастает» из земли
+        this.tweens.add({
+            targets: sprite,
+            scale: baseScale,
+            duration: 180,
+            ease: 'Back.Out'
+        });
+
+        this.occupied.add(`${col},${row}`);
+        this.spendSun(def.cost);
+
+        // После посадки выбор сбрасывается
+        this.selectedPlant = null;
+        this.refreshCards();
+    }
+
     // Куда попал щелчок — какая это клетка (или ничего)
     private cellAt (x: number, y: number)
     {
@@ -132,7 +254,7 @@ export class Game extends Scene
     private addSun (amount: number)
     {
         this.sunAmount += amount;
-        this.sunText.setText(`${this.sunAmount}`);
+        this.updateSunText();
 
         // Счётчик «подпрыгивает» — видно, что солнце пришло
         this.tweens.add({
@@ -141,6 +263,19 @@ export class Game extends Scene
             duration: 120,
             yoyo: true
         });
+    }
+
+    // Потратить солнце на растение
+    private spendSun (amount: number)
+    {
+        this.sunAmount -= amount;
+        this.updateSunText();
+    }
+
+    private updateSunText ()
+    {
+        this.sunText.setText(`${this.sunAmount}`);
+        this.refreshCards();
     }
 
     update (_time: number, delta: number)

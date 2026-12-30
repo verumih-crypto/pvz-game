@@ -29,6 +29,28 @@ export const SUN = {
     fallSpeed: 90
 } as const;
 
+// Растения: имя, картинка, цена и высота на газоне
+// Высота чуть больше клетки — так растение смотрится «как в PvZ»
+export type PlantId = 'sunflower' | 'peashooter' | 'wallnut';
+
+export const PLANTS: Record<PlantId, { name: string; texture: string; cost: number; height: number }> = {
+    sunflower: { name: 'Подсолнух', texture: 'sunflower', cost: 50, height: 74 },
+    peashooter: { name: 'Горохострел', texture: 'peashooter', cost: 100, height: 68 },
+    wallnut: { name: 'Стена-орех', texture: 'wallnut', cost: 50, height: 58 }
+};
+
+// Порядок карточек внизу экрана
+export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut'];
+
+// Карточки растений внизу экрана
+export const CARD = {
+    width: 96,
+    height: 82,
+    gap: 8,
+    marginBottom: 8,
+    marginLeft: 16
+} as const;
+
 // Центр клетки газона по её номеру (колонка и ряд считаются с нуля)
 export function cellCenter(col: number, row: number) {
     return {

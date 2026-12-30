@@ -35,6 +35,16 @@ export class Preloader extends Scene
         // Картинки игры лежат в папке public/assets
         this.load.setPath('assets');
         this.load.image('lawn', 'lawn.png');
+
+        // Растения
+        this.load.image('sunflower', 'sunflower.png');
+        this.load.image('peashooter', 'peashooter.png');
+        this.load.image('wallnut', 'wallnut.png');
+
+        // Зомби (пока просто загружены, в бой пойдут позже)
+        this.load.image('zombie', 'zombie.png');
+        this.load.image('zombie-cone', 'zombie-cone.png');
+        this.load.image('zombie-bucket', 'zombie-bucket.png');
     }
 
     create ()
