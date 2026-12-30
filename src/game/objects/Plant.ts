@@ -12,6 +12,9 @@ export class Plant
 
     hp: number;
 
+    // Картошка-мина: готова ли она взорваться (пока копается — нет)
+    armed = false;
+
     private scene: Scene;
     private timer: number;
     private dead = false;
@@ -30,9 +33,17 @@ export class Plant
         this.hp = def.hp;
 
         // Сколько ждать до первого действия
-        this.timer = id === 'sunflower' ? COMBAT.firstSunDelay : COMBAT.fireInterval;
+        this.timer = id === 'sunflower'
+            ? COMBAT.firstSunDelay
+            : id === 'potatomine' ? COMBAT.mineArmTime : COMBAT.fireInterval;
 
         this.sprite = scene.add.image(x, y, def.texture).setDepth(25 + row);
+
+        // Пока мина не готова, она серая и чуть прижата к земле
+        if (id === 'potatomine')
+        {
+            this.sprite.setTint(0x999999);
+        }
     }
 
     // Каждый кадр: подсолнух копит солнце, горохострел стреляет
@@ -42,6 +53,25 @@ export class Plant
 
         if (this.id === 'wallnut')
         {
+            return;
+        }
+
+        // Картошка-мина: ждёт, потом «взводится» — светлеет и подпрыгивает
+        if (this.id === 'potatomine')
+        {
+            if (this.armed) return;
+
+            this.timer -= delta;
+            if (this.timer > 0) return;
+
+            this.armed = true;
+            this.sprite.clearTint();
+            this.scene.tweens.add({
+                targets: this.sprite,
+                scaleY: this.sprite.scaleY * 1.12,
+                duration: 120,
+                yoyo: true
+            });
             return;
         }
 
@@ -79,7 +109,10 @@ export class Plant
         // Короткая вспышка — видно, что укусили
         this.sprite.setTint(0xff8888);
         this.scene.time.delayedCall(90, () => {
-            if (!this.dead) this.sprite.clearTint();
+            if (this.dead) return;
+            // У мины, которая ещё не готова, возвращаем серый цвет
+            if (this.id === 'potatomine' && !this.armed) this.sprite.setTint(0x999999);
+            else this.sprite.clearTint();
         });
 
         if (this.hp <= 0)

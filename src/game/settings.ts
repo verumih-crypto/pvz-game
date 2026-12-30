@@ -31,16 +31,17 @@ export const SUN = {
 
 // Растения: имя, картинка, цена, запас здоровья и высота на газоне
 // Высота чуть больше клетки — так растение смотрится «как в PvZ»
-export type PlantId = 'sunflower' | 'peashooter' | 'wallnut';
+export type PlantId = 'sunflower' | 'peashooter' | 'wallnut' | 'potatomine';
 
 export const PLANTS: Record<PlantId, { name: string; texture: string; cost: number; hp: number; height: number; recharge: number }> = {
     sunflower: { name: 'Подсолнух', texture: 'sunflower', cost: 50, hp: 60, height: 74, recharge: 5000 },
     peashooter: { name: 'Горохострел', texture: 'peashooter', cost: 100, hp: 60, height: 68, recharge: 5000 },
-    wallnut: { name: 'Стена-орех', texture: 'wallnut', cost: 50, hp: 320, height: 58, recharge: 10000 }
+    wallnut: { name: 'Стена-орех', texture: 'wallnut', cost: 50, hp: 320, height: 58, recharge: 10000 },
+    potatomine: { name: 'Картошка-мина', texture: 'potato-mine', cost: 25, hp: 60, height: 54, recharge: 20000 }
 };
 
 // Порядок карточек внизу экрана
-export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut'];
+export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut', 'potatomine'];
 
 // Карточки растений внизу экрана
 export const CARD = {
@@ -66,7 +67,15 @@ export const COMBAT = {
     // Урон одного укуса зомби
     biteDamage: 15,
     // Как часто зомби кусает (мс)
-    biteInterval: 700
+    biteInterval: 700,
+    // Сколько картошка-мина «закапывается» перед тем, как стать опасной (мс)
+    mineArmTime: 10000,
+    // На каком расстоянии от мины зомби подрывает её (пикселей)
+    mineRange: 55,
+    // Радиус взрыва: кто в нём стоит, тот погибает (пикселей)
+    mineBlast: 70,
+    // Урон взрыва (зомби в радиусе погибают сразу)
+    mineDamage: 9999
 } as const;
 
 // Зомби: имя, картинка, здоровье, скорость (пикселей в секунду) и высота

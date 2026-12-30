@@ -33,7 +33,7 @@ export class Game extends Scene
     private selectedPlant: PlantId | null = null;
 
     // Когда карточка снова будет готова к посадке (время игры, мс)
-    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0 };
+    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0 };
 
     // Что стоит на газоне и кто идёт
     private plants: Plant[] = [];
@@ -72,7 +72,7 @@ export class Game extends Scene
         this.allSpawned = false;
         this.gameOver = false;
         this.selectedPlant = null;
-        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0 };
+        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0 };
 
         // Двор на весь экран
         this.add.image(this.scale.width / 2, this.scale.height / 2, 'lawn');
@@ -360,6 +360,61 @@ export class Game extends Scene
         this.refreshCards();
     }
 
+    // Картошка-мина: если готовый зомби подошёл близко — взрыв
+    private checkMines ()
+    {
+        this.plants.forEach((mine) => {
+            if (mine.id !== 'potatomine' || !mine.armed || mine.isDead) return;
+
+            const trigger = this.zombies.some((zombie) => {
+                if (zombie.isDead || zombie.row !== mine.row) return false;
+                return Math.abs(zombie.sprite.x - mine.sprite.x) <= COMBAT.mineRange;
+            });
+
+            if (trigger) this.explodeMine(mine);
+        });
+    }
+
+    // Взрыв мины: гибнут зомби рядом, мина исчезает, вспышка и звук
+    private explodeMine (mine: Plant)
+    {
+        const x = mine.sprite.x;
+        const y = mine.sprite.y;
+
+        // Бьём всех зомби своего ряда в радиусе взрыва
+        this.zombies.forEach((zombie) => {
+            if (zombie.isDead || zombie.row !== mine.row) return;
+            if (Math.abs(zombie.sprite.x - x) <= COMBAT.mineBlast)
+            {
+                zombie.takeDamage(COMBAT.mineDamage);
+            }
+        });
+
+        // Мина исчезает и освобождает клетку
+        mine.takeDamage(9999);
+
+        // Вспышка взрыва: яркий круг быстро растёт и тает
+        const flash = this.add.circle(x, y, 18, 0xffd23d, 0.95).setDepth(45);
+        const fire = this.add.circle(x, y, 12, 0xff7a1a, 0.9).setDepth(44);
+
+        this.tweens.add({
+            targets: flash,
+            scale: 4.2,
+            alpha: 0,
+            duration: 320,
+            onComplete: () => flash.destroy()
+        });
+        this.tweens.add({
+            targets: fire,
+            scale: 5.2,
+            alpha: 0,
+            duration: 420,
+            onComplete: () => fire.destroy()
+        });
+
+        playSound('explode');
+    }
+
     // Горохострел выстрелил
     private spawnPea (plant: Plant)
     {
@@ -580,6 +635,9 @@ export class Game extends Scene
                 () => this.giveSun(plant)
             );
         });
+
+        // 1б. Картошка-мина: ждёт зомби и взрывается
+        this.checkMines();
 
         // 2. Зомби: идут или едят растение на пути
         this.zombies.forEach((zombie) => {

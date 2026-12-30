@@ -40,6 +40,7 @@ export class Preloader extends Scene
         this.load.image('sunflower', 'sunflower.png');
         this.load.image('peashooter', 'peashooter.png');
         this.load.image('wallnut', 'wallnut.png');
+        this.load.image('potato-mine', 'potato-mine.png');
 
         // Зомби (пока просто загружены, в бой пойдут позже)
         this.load.image('zombie', 'zombie.png');
