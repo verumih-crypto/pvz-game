@@ -1,7 +1,7 @@
 import { Scene } from 'phaser';
 import {
     BOARD, CELL_W, CELL_H, SUN, CARD, COMBAT, PLANTS, PLANT_ORDER, PlantId,
-    ZOMBIE_SPAWN, STAND, ZOMBIES, cellCenter
+    ZOMBIE_SPAWN, STAND, ZOMBIES, ZombieId, cellCenter
 } from '../settings';
 import { Sun } from '../objects/Sun';
 import { Plant } from '../objects/Plant';
@@ -39,8 +39,9 @@ export class Game extends Scene
     // Какие клетки уже заняты растением
     private occupied = new Set<string>();
 
-    // Сколько зомби уже вышло — чтобы брать тип из списка по порядку
-    private zombiesSpawned = 0;
+    // Номер текущей волны и сколько зомби в ней уже вышло
+    private waveIndex = -1;
+    private waveSpawned = 0;
 
     // Все зомби уровня уже вышли?
     private allSpawned = false;
@@ -62,7 +63,8 @@ export class Game extends Scene
         this.peas = [];
         this.cards = [];
         this.occupied.clear();
-        this.zombiesSpawned = 0;
+        this.waveIndex = -1;
+        this.waveSpawned = 0;
         this.allSpawned = false;
         this.gameOver = false;
         this.selectedPlant = null;
@@ -89,20 +91,8 @@ export class Game extends Scene
         });
         this.spawnSun();
 
-        // Зомби выходят по очереди, пока не кончится список уровня
-        const spawnNext = () => {
-            if (this.gameOver) return;
-
-            if (this.zombiesSpawned >= ZOMBIE_SPAWN.order.length)
-            {
-                this.allSpawned = true;
-                return;
-            }
-
-            this.spawnZombie();
-            this.time.delayedCall(ZOMBIE_SPAWN.interval, spawnNext);
-        };
-        this.time.delayedCall(ZOMBIE_SPAWN.firstDelay, spawnNext);
+        // Волны зомби идут по очереди, пока не кончатся все
+        this.scheduleWave(0);
 
         // Убираем всё с поля при выходе с экрана
         this.events.once('shutdown', () => {
@@ -369,16 +359,93 @@ export class Game extends Scene
         this.suns.push(new Sun(this, x, landingY, () => this.addSun(SUN.value)));
     }
 
-    // Новый зомби выходит справа
-    private spawnZombie ()
+    // Запуск волны с номером index: ждём паузу, показываем надпись, начинаем выпускать зомби
+    private scheduleWave (index: number)
     {
         if (this.gameOver) return;
 
-        const order = ZOMBIE_SPAWN.order;
-        if (this.zombiesSpawned >= order.length) return;
+        // Волны кончились — осталось только победить оставшихся зомби
+        if (index >= ZOMBIE_SPAWN.waves.length)
+        {
+            this.allSpawned = true;
+            return;
+        }
 
-        const id = order[this.zombiesSpawned];
-        this.zombiesSpawned++;
+        const wave = ZOMBIE_SPAWN.waves[index];
+
+        this.time.delayedCall(wave.pauseBefore, () => {
+            if (this.gameOver) return;
+
+            this.waveIndex = index;
+            this.waveSpawned = 0;
+            this.showWaveTitle(index);
+            this.spawnNextInWave();
+        });
+    }
+
+    // Выпускаем следующего зомби из текущей волны, а когда она кончилась — зовём следующую
+    private spawnNextInWave ()
+    {
+        if (this.gameOver) return;
+
+        const wave = ZOMBIE_SPAWN.waves[this.waveIndex];
+        if (!wave) return;
+
+        if (this.waveSpawned >= wave.order.length)
+        {
+            this.scheduleWave(this.waveIndex + 1);
+            return;
+        }
+
+        this.spawnZombie(wave.order[this.waveSpawned]);
+        this.waveSpawned++;
+
+        if (this.waveSpawned >= wave.order.length)
+        {
+            // Это был последний зомби волны — через паузу начнётся следующая
+            this.scheduleWave(this.waveIndex + 1);
+        }
+        else
+        {
+            this.time.delayedCall(wave.interval, () => this.spawnNextInWave());
+        }
+    }
+
+    // Надпись в начале волны: «Волна 1», «Волна 2» или «Последняя волна!»
+    private showWaveTitle (index: number)
+    {
+        const isLast = index === ZOMBIE_SPAWN.waves.length - 1;
+        const text = isLast ? 'Последняя волна!' : `Волна ${index + 1}`;
+
+        const title = this.add.text(this.scale.width / 2, 96, text, {
+            fontFamily: 'Arial Black', fontSize: 44, color: '#ff4a3d',
+            stroke: '#2b0a06', strokeThickness: 8
+        }).setOrigin(0.5).setDepth(80).setScale(0.6).setAlpha(0);
+
+        // Надпись появляется, держится и тает
+        this.tweens.add({
+            targets: title,
+            alpha: 1,
+            scale: 1,
+            duration: 260,
+            ease: 'Back.Out',
+            onComplete: () => {
+                this.time.delayedCall(1400, () => {
+                    this.tweens.add({
+                        targets: title,
+                        alpha: 0,
+                        duration: 400,
+                        onComplete: () => title.destroy()
+                    });
+                });
+            }
+        });
+    }
+
+    // Новый зомби выходит справа
+    private spawnZombie (id: ZombieId)
+    {
+        if (this.gameOver) return;
 
         const row = Math.floor(Math.random() * BOARD.rows);
 

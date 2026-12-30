@@ -78,14 +78,38 @@ export const ZOMBIES: Record<ZombieId, { name: string; texture: string; hp: numb
     'zombie-bucket': { name: 'Зомби в ведре', texture: 'zombie-bucket', hp: 350, speed: 12, height: 86 }
 };
 
-// Откуда и как часто выходят зомби (одна простая волна на один уровень)
+// Волна зомби: кто идёт, как часто и сколько ждать перед ней
+export type ZombieWave = {
+    // Кто выходит в этой волне по порядку
+    order: ZombieId[];
+    // Промежуток между зомби в волне (мс)
+    interval: number;
+    // Пауза перед началом волны (мс), считается от последнего зомби прошлой волны
+    pauseBefore: number;
+};
+
+// Волны уровня: идут по порядку, с каждой волной зомби больше и они крепче
 export const ZOMBIE_SPAWN = {
-    // Первый зомби выходит через это время (мс)
-    firstDelay: 9000,
-    // Дальше зомби выходят с таким промежутком (мс)
-    interval: 9000,
-    // Кто выходит по порядку (потом список повторяется)
-    order: ['zombie', 'zombie', 'zombie', 'zombie-cone', 'zombie', 'zombie', 'zombie-bucket'] as ZombieId[]
+    waves: [
+        {
+            // Волна 1: три обычных зомби
+            order: ['zombie', 'zombie', 'zombie'],
+            interval: 9000,
+            pauseBefore: 9000
+        },
+        {
+            // Волна 2: четыре зомби, один в конусе
+            order: ['zombie', 'zombie-cone', 'zombie', 'zombie'],
+            interval: 8000,
+            pauseBefore: 14000
+        },
+        {
+            // Волна 3 (последняя): пять зомби, конусы и ведро
+            order: ['zombie-cone', 'zombie', 'zombie-bucket', 'zombie-cone', 'zombie'],
+            interval: 7000,
+            pauseBefore: 14000
+        }
+    ] as ZombieWave[]
 } as const;
 
 // Как стоит на клетке растение и зомби: их низ (ноги) чуть выше нижнего края клетки
