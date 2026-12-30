@@ -33,10 +33,10 @@ export const SUN = {
 // Высота чуть больше клетки — так растение смотрится «как в PvZ»
 export type PlantId = 'sunflower' | 'peashooter' | 'wallnut';
 
-export const PLANTS: Record<PlantId, { name: string; texture: string; cost: number; hp: number; height: number }> = {
-    sunflower: { name: 'Подсолнух', texture: 'sunflower', cost: 50, hp: 60, height: 74 },
-    peashooter: { name: 'Горохострел', texture: 'peashooter', cost: 100, hp: 60, height: 68 },
-    wallnut: { name: 'Стена-орех', texture: 'wallnut', cost: 50, hp: 320, height: 58 }
+export const PLANTS: Record<PlantId, { name: string; texture: string; cost: number; hp: number; height: number; recharge: number }> = {
+    sunflower: { name: 'Подсолнух', texture: 'sunflower', cost: 50, hp: 60, height: 74, recharge: 5000 },
+    peashooter: { name: 'Горохострел', texture: 'peashooter', cost: 100, hp: 60, height: 68, recharge: 5000 },
+    wallnut: { name: 'Стена-орех', texture: 'wallnut', cost: 50, hp: 320, height: 58, recharge: 10000 }
 };
 
 // Порядок карточек внизу экрана

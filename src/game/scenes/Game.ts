@@ -14,6 +14,7 @@ type PlantCard = {
     container: Phaser.GameObjects.Container;
     bg: Phaser.GameObjects.Rectangle;
     image: Phaser.GameObjects.Image;
+    cooldown: Phaser.GameObjects.Rectangle;
 };
 
 // Сам бой: газон, солнце, растения, зомби и горошины.
@@ -26,6 +27,9 @@ export class Game extends Scene
 
     private cards: PlantCard[] = [];
     private selectedPlant: PlantId | null = null;
+
+    // Когда карточка снова будет готова к посадке (время игры, мс)
+    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0 };
 
     // Что стоит на газоне и кто идёт
     private plants: Plant[] = [];
@@ -62,6 +66,7 @@ export class Game extends Scene
         this.allSpawned = false;
         this.gameOver = false;
         this.selectedPlant = null;
+        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0 };
 
         // Двор на весь экран
         this.add.image(this.scale.width / 2, this.scale.height / 2, 'lawn');
@@ -192,17 +197,25 @@ export class Game extends Scene
             const costSun = this.add.image(CARD.width / 2 - 14 - costText.width, CARD.height / 2 - 10, 'sun')
                 .setScale(0.32);
 
-            container.add([bg, image, costText, costSun]);
+            // Тёмная завеса «отдыха»: закрывает карточку сверху и тает со временем
+            const cooldown = this.add.rectangle(-CARD.width / 2, -CARD.height / 2, CARD.width, CARD.height, 0x000000, 0.6)
+                .setOrigin(0, 0)
+                .setVisible(false);
 
-            // Щелчок по карточке выбирает растение
+            container.add([bg, image, costText, costSun, cooldown]);
+
+            // Щелчок по карточке выбирает растение (пока карточка отдыхает — нельзя)
             container.setSize(CARD.width, CARD.height);
             container.setInteractive({ useHandCursor: true });
             container.on('pointerdown', () => {
+                if (this.gameOver) return;
+                if (this.time.now < this.cardReadyAt[id]) return;
+
                 this.selectedPlant = this.selectedPlant === id ? null : id;
                 this.refreshCards();
             });
 
-            this.cards.push({ id, container, bg, image });
+            this.cards.push({ id, container, bg, image, cooldown });
         });
 
         this.refreshCards();
@@ -220,6 +233,30 @@ export class Game extends Scene
             card.container.setAlpha(affordable ? 1 : 0.7);
             card.bg.setFillStyle(0x6b4423, 0.95);
             card.bg.setStrokeStyle(selected ? 5 : 3, selected ? 0xffe95c : 0xd9a441);
+        });
+
+        this.updateCardCooldowns();
+    }
+
+    // Завеса «отдыха» на карточках тает, пока карточка не будет готова
+    private updateCardCooldowns ()
+    {
+        const now = this.time.now;
+
+        this.cards.forEach((card) => {
+            const def = PLANTS[card.id];
+            const remaining = Math.max(0, this.cardReadyAt[card.id] - now);
+            const fraction = remaining / def.recharge;
+
+            if (fraction <= 0)
+            {
+                card.cooldown.setVisible(false);
+            }
+            else
+            {
+                card.cooldown.setVisible(true);
+                card.cooldown.setDisplaySize(CARD.width, CARD.height * fraction);
+            }
         });
     }
 
@@ -271,6 +308,9 @@ export class Game extends Scene
         this.plants.push(plant);
         this.occupied.add(`${col},${row}`);
         this.spendSun(def.cost);
+
+        // Карточка уходит на «отдых»
+        this.cardReadyAt[id] = this.time.now + def.recharge;
 
         // После посадки выбор сбрасывается
         this.selectedPlant = null;
@@ -397,6 +437,9 @@ export class Game extends Scene
     update (_time: number, delta: number)
     {
         if (this.gameOver) return;
+
+        // Карточки отдыхают и постепенно становятся готовыми
+        this.updateCardCooldowns();
 
         // 1. Растения: подсолнухи дают солнце, горохострелы стреляют
         this.plants.forEach((plant) => {
