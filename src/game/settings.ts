@@ -42,7 +42,7 @@ export const PLANTS: Record<PlantId, { name: string; texture: string; cost: numb
     potatomine: { name: 'Картошка-мина', texture: 'potato-mine', cost: 25, hp: 60, height: 54, recharge: 20000 },
     cabbage: { name: 'Капуста-катапульта', texture: 'cabbage', cost: 100, hp: 60, height: 70, recharge: 7500 },
     // Бесплатный салат: замораживает первого зомби рядом и исчезает
-    icelettuce: { name: 'Ледяной салат', texture: 'ice-lettuce', cost: 0, hp: 60, height: 56, recharge: 8000 }
+    icelettuce: { name: 'Ледяной салат', texture: 'ice-lettuce', cost: 0, hp: 60, height: 54, recharge: 8000 }
 };
 
 // Порядок карточек по умолчанию (полный список всех растений)
