@@ -26,6 +26,9 @@ export class Game extends Scene
     private sunText!: Phaser.GameObjects.Text;
     private highlight!: Phaser.GameObjects.Rectangle;
 
+    // Полупрозрачное растение-подсказка, которое показывается под курсором
+    private preview!: Phaser.GameObjects.Image;
+
     private cards: PlantCard[] = [];
     private selectedPlant: PlantId | null = null;
 
@@ -130,19 +133,60 @@ export class Game extends Scene
             .setDepth(20)
             .setVisible(false);
 
-        this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-            const cell = this.cellAt(pointer.x, pointer.y);
+        // Растение-подсказка: показывается полупрозрачным на свободной клетке под курсором
+        this.preview = this.add.image(0, 0, PLANTS[PLANT_ORDER[0]].texture)
+            .setDepth(29.5)
+            .setAlpha(0.55)
+            .setVisible(false);
 
-            if (cell)
-            {
-                const center = cellCenter(cell.col, cell.row);
-                this.highlight.setPosition(center.x, center.y).setVisible(true);
-            }
-            else
-            {
-                this.highlight.setVisible(false);
-            }
+        this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+            this.updateHighlightAt(pointer.x, pointer.y);
         });
+    }
+
+    // Подсветка клетки под курсором: белая — можно сажать, красная — клетка занята.
+    // Если растение выбрано — на свободной клетке показываем его полупрозрачным.
+    private updateHighlightAt (x: number, y: number)
+    {
+        const cell = this.cellAt(x, y);
+
+        // Курсор вне газона — прячем подсветку и подсказку
+        if (!cell)
+        {
+            this.highlight.setVisible(false);
+            this.preview.setVisible(false);
+            return;
+        }
+
+        const center = cellCenter(cell.col, cell.row);
+        this.highlight.setPosition(center.x, center.y).setVisible(true);
+
+        // Растение не выбрано — просто белая подсветка клетки
+        if (!this.selectedPlant || this.gameOver)
+        {
+            this.highlight.setFillStyle(0xffffff, 0.25);
+            this.preview.setVisible(false);
+            return;
+        }
+
+        // Клетка уже занята — красная подсветка, растение туда не поставить
+        if (this.occupied.has(`${cell.col},${cell.row}`))
+        {
+            this.highlight.setFillStyle(0xff4a3d, 0.35);
+            this.preview.setVisible(false);
+            return;
+        }
+
+        // Свободная клетка — белая подсветка и полупрозрачное растение там, где оно встанет
+        this.highlight.setFillStyle(0xffffff, 0.25);
+
+        const def = PLANTS[this.selectedPlant];
+        const bottom = BOARD.top + (cell.row + 1) * CELL_H - STAND.bottomGap;
+        const plantY = bottom - def.height / 2;
+
+        this.preview.setTexture(def.texture);
+        this.preview.setScale(def.height / this.preview.height);
+        this.preview.setPosition(center.x, plantY).setVisible(true);
     }
 
     // Счётчик солнца в левом верхнем углу
@@ -204,6 +248,9 @@ export class Game extends Scene
 
                 this.selectedPlant = this.selectedPlant === id ? null : id;
                 this.refreshCards();
+
+                // Обновляем подсказку под курсором (курсор сейчас на карточке — она скроется)
+                this.updateHighlightAt(this.input.activePointer.x, this.input.activePointer.y);
             });
 
             this.cards.push({ id, container, bg, image, cooldown });
@@ -306,8 +353,10 @@ export class Game extends Scene
         // Звук посадки
         playSound('plant');
 
-        // После посадки выбор сбрасывается
+        // После посадки выбор сбрасывается, подсказка прячется
         this.selectedPlant = null;
+        this.preview.setVisible(false);
+        this.highlight.setFillStyle(0xffffff, 0.25);
         this.refreshCards();
     }
 
