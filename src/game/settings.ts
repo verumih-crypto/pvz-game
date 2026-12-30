@@ -82,9 +82,9 @@ export const COMBAT = {
 export type ZombieId = 'zombie' | 'zombie-cone' | 'zombie-bucket';
 
 export const ZOMBIES: Record<ZombieId, { name: string; texture: string; hp: number; speed: number; height: number }> = {
-    zombie: { name: 'Зомби', texture: 'zombie', hp: 100, speed: 14, height: 86 },
-    'zombie-cone': { name: 'Зомби в конусе', texture: 'zombie-cone', hp: 200, speed: 14, height: 86 },
-    'zombie-bucket': { name: 'Зомби в ведре', texture: 'zombie-bucket', hp: 350, speed: 12, height: 86 }
+    zombie: { name: 'Зомби', texture: 'zombie', hp: 100, speed: 12, height: 86 },
+    'zombie-cone': { name: 'Зомби в конусе', texture: 'zombie-cone', hp: 200, speed: 12, height: 86 },
+    'zombie-bucket': { name: 'Зомби в ведре', texture: 'zombie-bucket', hp: 350, speed: 10, height: 86 }
 };
 
 // Волна зомби: кто идёт, как часто и сколько ждать перед ней
