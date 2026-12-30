@@ -1,7 +1,7 @@
 // Простые звуки игры без файлов: браузер сам «пищит» через встроенный синтезатор.
 // Звук включается после первого щелчка по экрану (так требует браузер).
 
-type SoundName = 'plant' | 'shoot' | 'sun' | 'bite' | 'wave' | 'win' | 'lose' | 'explode' | 'splat';
+type SoundName = 'plant' | 'shoot' | 'sun' | 'bite' | 'wave' | 'win' | 'lose' | 'explode' | 'splat' | 'dig' | 'pause';
 
 let ctx: AudioContext | null = null;
 
@@ -135,6 +135,18 @@ export function playSound (name: SoundName)
         case 'splat':
             // Шлепок капусты
             beep(260, 80, 0.12, 'triangle', 0.28);
+            break;
+
+        case 'dig':
+            // Копание лопатой: глухой плюх и хруст земли
+            beep(150, 70, 0.14, 'triangle', 0.3);
+            crunch(0.3);
+            break;
+
+        case 'pause':
+            // Короткий щелчок паузы
+            beep(520, 520, 0.07, 'sine', 0.18);
+            beep(390, 390, 0.09, 'sine', 0.18, 0.07);
             break;
     }
 }

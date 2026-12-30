@@ -1,6 +1,6 @@
 import { Scene } from 'phaser';
 import {
-    BOARD, CELL_W, CELL_H, SUN, CARD, COMBAT, PLANTS, PlantId,
+    BOARD, CELL_W, CELL_H, SUN, CARD, SHOVEL, COMBAT, PLANTS, PlantId,
     STAND, ZOMBIES, ZombieId, cellCenter
 } from '../settings';
 import { LEVELS, LevelDef, unlockLevel } from '../levels';
@@ -9,6 +9,9 @@ import { Plant } from '../objects/Plant';
 import { Zombie } from '../objects/Zombie';
 import { Pea } from '../objects/Pea';
 import { playSound } from '../sounds';
+
+// Сколько всего карточек растений может быть внизу (для места кнопки лопаты)
+const PLANT_ORDER_LENGTH = 5;
 
 // Одна карточка растения внизу экрана
 type PlantCard = {
@@ -40,6 +43,10 @@ export class Game extends Scene
 
     private cards: PlantCard[] = [];
     private selectedPlant: PlantId | null = null;
+
+    // Выбрана ли лопата (тогда щелчок по растению выкапывает его)
+    private shovelMode = false;
+    private shovelBg!: Phaser.GameObjects.Rectangle;
 
     // Когда карточка снова будет готова к посадке (время игры, мс)
     private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0 };
@@ -93,6 +100,7 @@ export class Game extends Scene
         this.allSpawned = false;
         this.gameOver = false;
         this.selectedPlant = null;
+        this.shovelMode = false;
         this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0 };
 
         // Двор на весь экран
@@ -102,6 +110,12 @@ export class Game extends Scene
         this.createHighlight();
         this.createSunCounter();
         this.createPlantCards();
+        this.createShovelButton();
+        this.createPauseButton();
+
+        // Клавиши P и Esc ставят игру на паузу
+        this.input.keyboard?.on('keydown-P', () => this.pauseGame());
+        this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
 
         // Щелчок по газону сажает выбранное растение
         this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
@@ -182,6 +196,15 @@ export class Game extends Scene
 
         const center = cellCenter(cell.col, cell.row);
         this.highlight.setPosition(center.x, center.y).setVisible(true);
+
+        // Выбрана лопата: занятую клетку подсвечиваем жёлтым — там можно копать
+        if (this.shovelMode && !this.gameOver)
+        {
+            const busy = this.occupied.has(`${cell.col},${cell.row}`);
+            this.highlight.setFillStyle(busy ? 0xffe95c : 0xffffff, busy ? 0.4 : 0.25);
+            this.preview.setVisible(false);
+            return;
+        }
 
         // Растение не выбрано — просто белая подсветка клетки
         if (!this.selectedPlant || this.gameOver)
@@ -269,7 +292,9 @@ export class Game extends Scene
                 if (this.time.now < this.cardReadyAt[id]) return;
 
                 this.selectedPlant = this.selectedPlant === id ? null : id;
+                this.shovelMode = false;
                 this.refreshCards();
+                this.refreshShovel();
 
                 // Обновляем подсказку под курсором (курсор сейчас на карточке — она скроется)
                 this.updateHighlightAt(this.input.activePointer.x, this.input.activePointer.y);
@@ -320,10 +345,20 @@ export class Game extends Scene
         });
     }
 
-    // Щелчок по газону: если что-то выбрано — сажаем
+    // Щелчок по газону: выбранной лопатой копаем, выбранным растением — сажаем
     private onFieldClick (x: number, y: number)
     {
-        if (this.gameOver || !this.selectedPlant) return;
+        if (this.gameOver) return;
+
+        // Лопата: если в клетке что-то растёт — выкапываем
+        if (this.shovelMode)
+        {
+            const cell = this.cellAt(x, y);
+            if (cell) this.digAt(cell.col, cell.row);
+            return;
+        }
+
+        if (!this.selectedPlant) return;
 
         const cell = this.cellAt(x, y);
         if (!cell) return;
@@ -335,6 +370,88 @@ export class Game extends Scene
         if (this.occupied.has(`${cell.col},${cell.row}`)) return;
 
         this.plant(this.selectedPlant, cell.col, cell.row);
+    }
+
+    // Кнопка лопаты справа от карточек растений
+    private createShovelButton ()
+    {
+        const y = this.scale.height - CARD.marginBottom - CARD.height / 2;
+        const x = CARD.marginLeft + PLANT_ORDER_LENGTH * (CARD.width + CARD.gap) + SHOVEL.gap + SHOVEL.slot / 2;
+
+        const container = this.add.container(x, y).setDepth(60);
+
+        const bg = this.add.rectangle(0, 0, SHOVEL.slot, SHOVEL.slot, 0x6b4423, 0.95)
+            .setStrokeStyle(3, 0xd9a441);
+        this.shovelBg = bg;
+
+        const image = this.add.image(0, 0, 'shovel');
+        image.setScale(Math.min(64 / image.width, 64 / image.height));
+
+        container.add([bg, image]);
+
+        // Щелчок по лопате включает и выключает её (растение при этом снимается с выбора)
+        container.setSize(SHOVEL.slot, SHOVEL.slot);
+        container.setInteractive({ useHandCursor: true });
+        container.on('pointerdown', () => {
+            if (this.gameOver) return;
+
+            this.shovelMode = !this.shovelMode;
+            this.selectedPlant = null;
+            this.refreshCards();
+            this.refreshShovel();
+            this.updateHighlightAt(this.input.activePointer.x, this.input.activePointer.y);
+        });
+
+        this.refreshShovel();
+    }
+
+    // Вид кнопки лопаты: когда она выбрана — жёлтая рамка
+    private refreshShovel ()
+    {
+        this.shovelBg.setStrokeStyle(this.shovelMode ? 5 : 3, this.shovelMode ? 0xffe95c : 0xd9a441);
+    }
+
+    // Выкопать растение из клетки: оно пропадает, клетка освобождается, солнце не возвращается
+    private digAt (col: number, row: number)
+    {
+        if (!this.occupied.has(`${col},${row}`)) return;
+
+        const target = this.plants.find((p) => p.col === col && p.row === row && !p.isDead);
+        if (target) target.takeDamage(9999);
+
+        playSound('dig');
+
+        // После копания лопата убирается
+        this.shovelMode = false;
+        this.refreshShovel();
+        this.updateHighlightAt(this.input.activePointer.x, this.input.activePointer.y);
+    }
+
+    // Кнопка паузы в правом верхнем углу
+    private createPauseButton ()
+    {
+        const container = this.add.container(this.scale.width - 74, 46).setDepth(70);
+
+        const bg = this.add.rectangle(0, 0, 108, 44, 0x000000, 0.4).setStrokeStyle(2, 0xffffff, 0.7);
+        const label = this.add.text(0, 0, 'Пауза', {
+            fontFamily: 'Arial Black', fontSize: 20, color: '#ffffff',
+            stroke: '#000000', strokeThickness: 4
+        }).setOrigin(0.5);
+
+        container.add([bg, label]);
+        container.setSize(108, 44);
+        container.setInteractive({ useHandCursor: true });
+        container.on('pointerdown', () => this.pauseGame());
+    }
+
+    // Поставить бой на паузу и показать поверх него экран паузы
+    private pauseGame ()
+    {
+        if (this.gameOver || !this.scene.isActive()) return;
+
+        playSound('pause');
+        this.scene.launch('Pause');
+        this.scene.pause();
     }
 
     // Сажаем растение в клетку

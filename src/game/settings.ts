@@ -44,6 +44,12 @@ export const PLANTS: Record<PlantId, { name: string; texture: string; cost: numb
 // Порядок карточек по умолчанию (полный список всех растений)
 export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage'];
 
+// Лопата: кнопка справа от карточек, чтобы выкапывать растения
+export const SHOVEL = {
+    slot: 78,
+    gap: 14
+} as const;
+
 // Карточки растений внизу экрана
 export const CARD = {
     width: 96,

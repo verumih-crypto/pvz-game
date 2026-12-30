@@ -43,6 +43,9 @@ export class Preloader extends Scene
         this.load.image('potato-mine', 'potato-mine.png');
         this.load.image('cabbage', 'cabbage-pult.png');
 
+        // Лопата для выкапывания растений
+        this.load.image('shovel', 'shovel.png');
+
         // Зомби (пока просто загружены, в бой пойдут позже)
         this.load.image('zombie', 'zombie.png');
         this.load.image('zombie-cone', 'zombie-cone.png');
