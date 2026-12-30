@@ -1,5 +1,6 @@
 import { Scene, GameObjects } from 'phaser';
 import { COMBAT, BOARD, ZOMBIES, ZombieId } from '../settings';
+import { playSound } from '../sounds';
 
 // Зомби идёт влево по своему ряду. Если на пути растение — останавливается и ест его.
 export class Zombie
@@ -59,6 +60,7 @@ export class Zombie
             {
                 this.biteTimer = 0;
                 targetPlant.takeDamage(COMBAT.biteDamage);
+                playSound('bite');
             }
 
             return false;

@@ -7,6 +7,7 @@ import { Sun } from '../objects/Sun';
 import { Plant } from '../objects/Plant';
 import { Zombie } from '../objects/Zombie';
 import { Pea } from '../objects/Pea';
+import { playSound } from '../sounds';
 
 // Одна карточка растения внизу экрана
 type PlantCard = {
@@ -302,6 +303,9 @@ export class Game extends Scene
         // Карточка уходит на «отдых»
         this.cardReadyAt[id] = this.time.now + def.recharge;
 
+        // Звук посадки
+        playSound('plant');
+
         // После посадки выбор сбрасывается
         this.selectedPlant = null;
         this.refreshCards();
@@ -313,6 +317,7 @@ export class Game extends Scene
         const x = plant.sprite.x + plant.sprite.displayWidth * 0.35;
         const y = plant.sprite.y - 8;
         this.peas.push(new Pea(this, x, y, plant.row));
+        playSound('shoot');
     }
 
     // Подсолнух дал солнце
@@ -414,6 +419,8 @@ export class Game extends Scene
     // Надпись в начале волны: «Волна 1», «Волна 2» или «Последняя волна!»
     private showWaveTitle (index: number)
     {
+        playSound('wave');
+
         const isLast = index === ZOMBIE_SPAWN.waves.length - 1;
         const text = isLast ? 'Последняя волна!' : `Волна ${index + 1}`;
 
@@ -462,6 +469,7 @@ export class Game extends Scene
     {
         this.sunAmount += amount;
         this.updateSunText();
+        playSound('sun');
 
         // Счётчик «подпрыгивает» — видно, что солнце пришло
         this.tweens.add({
@@ -490,6 +498,7 @@ export class Game extends Scene
     {
         if (this.gameOver) return;
         this.gameOver = true;
+        playSound('lose');
         this.scene.start('GameOver');
     }
 
@@ -498,6 +507,7 @@ export class Game extends Scene
     {
         if (this.gameOver) return;
         this.gameOver = true;
+        playSound('win');
         this.scene.start('Win');
     }
 
