@@ -67,8 +67,9 @@ export class Pause extends Scene
     private restartLevel ()
     {
         const level = this.registry.get('level') ?? 0;
+        const tutorial = this.registry.get('tutorial') === true;
         this.scene.stop('Game');
-        this.scene.start('Game', { level });
+        this.scene.start('Game', tutorial ? { tutorial: true } : { level });
     }
 
     // Выйти к выбору уровней

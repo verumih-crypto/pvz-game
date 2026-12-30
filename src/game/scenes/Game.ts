@@ -3,7 +3,7 @@ import {
     BOARD, CELL_W, CELL_H, SUN, CARD, SHOVEL, COMBAT, PLANTS, PlantId,
     STAND, ZOMBIES, ZombieId, cellCenter
 } from '../settings';
-import { LEVELS, LevelDef, unlockLevel } from '../levels';
+import { LEVELS, LevelDef, TUTORIAL, unlockLevel } from '../levels';
 import { Sun } from '../objects/Sun';
 import { Plant } from '../objects/Plant';
 import { Zombie } from '../objects/Zombie';
@@ -25,11 +25,27 @@ type PlantCard = {
 // Сам бой: газон, солнце, растения, зомби и горошины.
 export class Game extends Scene
 {
-    private sunAmount = SUN.startAmount;
+    private sunAmount: number = SUN.startAmount;
 
     // Какой уровень сейчас играется
     private levelIndex = 0;
     private level: LevelDef = LEVELS[0];
+
+    // Идёт ли обучение (тогда растения выдаются по одному, шаги ведёт подсказка)
+    private isTutorial = false;
+    // Растения, которые в обучении уже выдали
+    private unlockedPlants: PlantId[] = [];
+    // Номер шага обучения (-1 — обучение не идёт)
+    private tutorialStep = -1;
+    private tutorialText?: Phaser.GameObjects.Text;
+    // Зомби, которого ждёт текущий шаг обучения
+    private tutorialZombie?: Zombie;
+    private tutorialSpawned = false;
+    // Ряд, в который нужно сажать по заданию обучения (подсвечен), или null
+    private tutorialRow: number | null = null;
+    private tutorialRowRect?: Phaser.GameObjects.Rectangle;
+    // В каком ряду игрок посадил горохострела (туда придёт первый зомби)
+    private peashooterRow = 2;
 
     // Летящие снаряды капусты (для уборки при выходе с экрана)
     private cabbages: Phaser.GameObjects.Image[] = [];
@@ -74,18 +90,29 @@ export class Game extends Scene
         super('Game');
     }
 
-    // Номер уровня приходит из выбора уровней
-    init (data: { level?: number })
+    // Номер уровня (или признак обучения) приходит из выбора уровней
+    init (data: { level?: number; tutorial?: boolean })
     {
         const index = data?.level ?? 0;
         this.levelIndex = Math.max(0, Math.min(index, LEVELS.length - 1));
-        this.level = LEVELS[this.levelIndex];
+        this.isTutorial = !!data?.tutorial;
+        this.level = this.isTutorial ? TUTORIAL : LEVELS[this.levelIndex];
     }
 
     create ()
     {
         // Запоминаем уровень, чтобы перезапуск после поражения начал его же
         this.registry.set('level', this.levelIndex);
+        this.registry.set('tutorial', this.isTutorial);
+
+        this.unlockedPlants = this.isTutorial ? [] : [...this.level.plants];
+        this.tutorialStep = -1;
+        this.tutorialZombie = undefined;
+        this.tutorialSpawned = false;
+        this.tutorialRow = null;
+        this.tutorialRowRect = undefined;
+        this.tutorialText = undefined;
+        this.peashooterRow = 2;
 
         this.sunAmount = SUN.startAmount;
         this.cabbages = [];
@@ -122,16 +149,24 @@ export class Game extends Scene
             this.onFieldClick(pointer.x, pointer.y);
         });
 
-        // Солнце падает по таймеру, плюс одно падает сразу
-        this.time.addEvent({
-            delay: SUN.fallInterval,
-            loop: true,
-            callback: () => this.spawnSun()
-        });
-        this.spawnSun();
+        if (this.isTutorial)
+        {
+            // В обучении солнце с неба не падает и волн нет — всё идёт по шагам
+            this.startTutorial();
+        }
+        else
+        {
+            // Солнце падает по таймеру, плюс одно падает сразу
+            this.time.addEvent({
+                delay: SUN.fallInterval,
+                loop: true,
+                callback: () => this.spawnSun()
+            });
+            this.spawnSun();
 
-        // Волны зомби идут по очереди, пока не кончатся все
-        this.scheduleWave(0);
+            // Волны зомби идут по очереди, пока не кончатся все
+            this.scheduleWave(0);
+        }
 
         // Убираем всё с поля при выходе с экрана
         this.events.once('shutdown', () => {
@@ -289,6 +324,7 @@ export class Game extends Scene
             container.setInteractive({ useHandCursor: true });
             container.on('pointerdown', () => {
                 if (this.gameOver) return;
+                if (!this.unlockedPlants.includes(id)) return;
                 if (this.time.now < this.cardReadyAt[id]) return;
 
                 this.selectedPlant = this.selectedPlant === id ? null : id;
@@ -310,6 +346,10 @@ export class Game extends Scene
     private refreshCards ()
     {
         this.cards.forEach((card) => {
+            const unlocked = this.unlockedPlants.includes(card.id);
+            card.container.setVisible(unlocked);
+            if (!unlocked) return;
+
             const def = PLANTS[card.id];
             const affordable = this.sunAmount >= def.cost;
             const selected = this.selectedPlant === card.id;
@@ -362,6 +402,9 @@ export class Game extends Scene
 
         const cell = this.cellAt(x, y);
         if (!cell) return;
+
+        // В обучении на шагах с зомби сажать можно только в подсвеченный ряд
+        if (this.isTutorial && this.tutorialRow !== null && cell.row !== this.tutorialRow) return;
 
         const def = PLANTS[this.selectedPlant];
 
@@ -464,7 +507,8 @@ export class Game extends Scene
         const bottom = BOARD.top + (row + 1) * CELL_H - STAND.bottomGap;
         const y = bottom - def.height / 2;
 
-        const plant = new Plant(this, id, col, row, center.x, y);
+        // В обучении мина «закапывается» быстрее, чтобы не ждать долго
+        const plant = new Plant(this, id, col, row, center.x, y, this.isTutorial ? 2500 : COMBAT.mineArmTime);
         const baseScale = def.height / plant.sprite.height;
 
         // Растение «вырастает» из земли
@@ -497,6 +541,9 @@ export class Game extends Scene
         this.preview.setVisible(false);
         this.highlight.setFillStyle(0xffffff, 0.25);
         this.refreshCards();
+
+        // В обучении смотрим, тот ли это шаг
+        if (this.isTutorial) this.onTutorialPlanted(id, row);
     }
 
     // Картошка-мина: если готовый зомби подошёл близко — взрыв
@@ -769,19 +816,19 @@ export class Game extends Scene
         });
     }
 
-    // Новый зомби выходит справа
-    private spawnZombie (id: ZombieId)
+    // Новый зомби выходит справа (row можно задать — так делает обучение)
+    private spawnZombie (id: ZombieId, row?: number)
     {
         if (this.gameOver) return;
 
-        const row = Math.floor(Math.random() * BOARD.rows);
+        const zombieRow = row ?? Math.floor(Math.random() * BOARD.rows);
 
         // Ноги зомби на несколько пикселей выше нижнего края клетки — картинка ставится по низу
         const def = ZOMBIES[id];
-        const bottom = BOARD.top + (row + 1) * CELL_H - STAND.bottomGap;
+        const bottom = BOARD.top + (zombieRow + 1) * CELL_H - STAND.bottomGap;
         const y = bottom - def.height / 2;
 
-        this.zombies.push(new Zombie(this, id, row, BOARD.right + 40, y));
+        this.zombies.push(new Zombie(this, id, zombieRow, BOARD.right + 40, y));
     }
 
     // Начислить солнце и обновить счётчик
@@ -790,6 +837,9 @@ export class Game extends Scene
         this.sunAmount += amount;
         this.updateSunText();
         playSound('sun');
+
+        // В обучении сбор солнца — это второй шаг
+        if (this.isTutorial && this.tutorialStep === 1) this.runTutorialStep(2);
 
         // Счётчик «подпрыгивает» — видно, что солнце пришло
         this.tweens.add({
@@ -811,6 +861,193 @@ export class Game extends Scene
     {
         this.sunText.setText(`${this.sunAmount}`);
         this.refreshCards();
+    }
+
+    // ===== Обучение =====
+
+    // Начать обучение: подсказка сверху и первый шаг
+    private startTutorial ()
+    {
+        this.tutorialText = this.add.text(this.scale.width / 2, 64, '', {
+            fontFamily: 'Arial', fontSize: 22, color: '#ffffff',
+            align: 'center', wordWrap: { width: 640 },
+            stroke: '#000000', strokeThickness: 4,
+            backgroundColor: 'rgba(0,0,0,0.55)',
+            padding: { x: 12, y: 8 }
+        }).setOrigin(0.5).setDepth(75);
+
+        // Подсветка ряда, в который нужно сажать (появляется не на всех шагах)
+        const rowY = BOARD.top + CELL_H * 2.5;
+        this.tutorialRowRect = this.add.rectangle(
+            (BOARD.left + BOARD.right) / 2, rowY, BOARD.right - BOARD.left, CELL_H,
+            0xffe95c, 0.22
+        ).setDepth(15).setVisible(false);
+
+        this.runTutorialStep(0);
+    }
+
+    // Текст подсказки обучения
+    private setTutorialText (text: string)
+    {
+        this.tutorialText?.setText(text);
+    }
+
+    // Выдать растение в обучении и дать солнца на него, если не хватает
+    private unlockTutorialPlant (id: PlantId)
+    {
+        if (!this.unlockedPlants.includes(id)) this.unlockedPlants.push(id);
+
+        const cost = PLANTS[id].cost;
+        if (this.sunAmount < cost)
+        {
+            this.sunAmount = cost;
+            this.updateSunText();
+        }
+
+        this.refreshCards();
+    }
+
+    // Подсветить ряд для посадки (null — снять подсветку)
+    private setTutorialRow (row: number | null)
+    {
+        this.tutorialRow = row;
+        if (!this.tutorialRowRect) return;
+
+        if (row === null)
+        {
+            this.tutorialRowRect.setVisible(false);
+            return;
+        }
+
+        const rowY = BOARD.top + CELL_H * (row + 0.5);
+        this.tutorialRowRect.setPosition((BOARD.left + BOARD.right) / 2, rowY).setVisible(true);
+    }
+
+    // Выпустить зомби-задание в заданном ряду и запомнить его
+    private spawnTutorialZombie (id: ZombieId, row: number)
+    {
+        if (this.gameOver) return;
+
+        const before = this.zombies.length;
+        this.spawnZombie(id, row);
+        this.tutorialZombie = this.zombies[before];
+        this.tutorialSpawned = true;
+    }
+
+    // Выполнить шаг обучения
+    private runTutorialStep (step: number)
+    {
+        if (this.gameOver) return;
+
+        this.tutorialStep = step;
+        this.tutorialZombie = undefined;
+        this.tutorialSpawned = false;
+        this.setTutorialRow(null);
+
+        // Выбор растения сбрасываем, чтобы игрок сам выбрал новое
+        this.selectedPlant = null;
+        this.refreshCards();
+
+        switch (step)
+        {
+            case 0:
+                this.unlockTutorialPlant('sunflower');
+                this.setTutorialText('Привет! Это твой двор. Сначала посади подсолнух: щёлкни по его карточке внизу, потом по свободной клетке газона.');
+                break;
+
+            case 1:
+                this.setTutorialText('Отлично! Подсолнух даёт солнце. Щёлкни по солнышку, когда оно появится.');
+                break;
+
+            case 2:
+                this.unlockTutorialPlant('peashooter');
+                this.setTutorialText('Теперь посади горохострела — он стреляет по зомби.');
+                break;
+
+            case 3:
+                this.setTutorialText('Справа идёт зомби. Горохострел сам будет в него стрелять — подожди немного.');
+                this.time.delayedCall(900, () => {
+                    if (this.tutorialStep === 3) this.spawnTutorialZombie('zombie', this.peashooterRow);
+                });
+                break;
+
+            case 4: {
+                // Зомби идёт в ряд горохострела — подсвечиваем его для стены-ореха
+                this.unlockTutorialPlant('wallnut');
+                this.setTutorialRow(this.peashooterRow);
+                this.setTutorialText('Молодец! Поставь стену-орех в подсвеченный ряд — она задержит зомби.');
+                this.time.delayedCall(700, () => {
+                    if (this.tutorialStep === 4) this.spawnTutorialZombie('zombie', this.peashooterRow);
+                });
+                break;
+            }
+
+            case 5: {
+                // Прошлые зомби-задания убираем, чтобы не мешали
+                this.zombies.forEach((z) => {
+                    if (!z.isDead) z.takeDamage(9999);
+                });
+
+                // Ряд для мины — любой, где нет горохострела
+                const row = this.peashooterRow === 0 ? 1 : 0;
+                this.unlockTutorialPlant('potatomine');
+                this.setTutorialRow(row);
+                this.setTutorialText('Отлично! Теперь картошка-мина. Посади её в подсвеченный ряд — она взорвётся, когда зомби подойдёт близко.');
+                this.time.delayedCall(700, () => {
+                    if (this.tutorialStep === 5) this.spawnTutorialZombie('zombie', row);
+                });
+                break;
+            }
+
+            case 6: {
+                // Ряд для капусты — третий, свободный от прошлых заданий
+                const row = this.peashooterRow === 4 ? 3 : 4;
+                this.unlockTutorialPlant('cabbage');
+                this.setTutorialRow(row);
+                this.setTutorialText('И последнее — капуста-катапульта. Посади её в подсвеченный ряд, она сама разберётся с зомби.');
+                this.time.delayedCall(700, () => {
+                    if (this.tutorialStep === 6) this.spawnTutorialZombie('zombie', row);
+                });
+                break;
+            }
+
+            default:
+                // Все шаги пройдены
+                this.setTutorialRow(null);
+                this.setTutorialText('Ты молодец! Ты научился сажать растения и побеждать зомби.');
+                this.time.delayedCall(2600, () => {
+                    if (!this.gameOver)
+                    {
+                        this.gameOver = true;
+                        playSound('win');
+                        this.scene.start('Win', { tutorial: true });
+                    }
+                });
+                break;
+        }
+    }
+
+    // Игрок посадил растение в обучении — проверяем, тот ли это шаг
+    private onTutorialPlanted (id: PlantId, row: number)
+    {
+        if (id === 'peashooter') this.peashooterRow = row;
+
+        if (this.tutorialStep === 0 && id === 'sunflower') this.runTutorialStep(1);
+        else if (this.tutorialStep === 2 && id === 'peashooter') this.runTutorialStep(3);
+        else if (this.tutorialStep === 4 && id === 'wallnut') this.runTutorialStep(5);
+        else if (this.tutorialStep === 6 && id === 'cabbage') this.runTutorialStep(7);
+    }
+
+    // Каждый кадр в обучении: ждём, пока зомби-задание погибнет
+    private updateTutorial ()
+    {
+        const waitZombie = this.tutorialStep === 3 || this.tutorialStep === 5 || this.tutorialStep === 6;
+        if (!waitZombie) return;
+
+        if (this.tutorialSpawned && this.tutorialZombie && this.tutorialZombie.isDead)
+        {
+            this.runTutorialStep(this.tutorialStep + 1);
+        }
     }
 
     // Зомби доел орех или дошёл до дома?
@@ -910,8 +1147,11 @@ export class Game extends Scene
         this.peas = this.peas.filter((pea) => !pea.isDead);
         this.plants = this.plants.filter((plant) => !plant.isDead);
 
-        // Все зомби вышли и побеждены — победа
-        if (this.allSpawned && this.zombies.length === 0)
+        // Шаги обучения: ждём, пока зомби-задание погибнет
+        if (this.isTutorial) this.updateTutorial();
+
+        // Все зомби вышли и побеждены — победа (в обучении победа своя)
+        if (!this.isTutorial && this.allSpawned && this.zombies.length === 0)
         {
             this.winGame();
         }

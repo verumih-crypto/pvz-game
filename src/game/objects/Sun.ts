@@ -22,12 +22,13 @@ export class Sun
 
         this.sprite = scene.add.image(x, startY, 'sun')
             .setInteractive({ useHandCursor: true })
-            .setDepth(50);
+            .setDepth(50)
+            .setScale(SUN.scale);
 
         // Лёгкое покачивание размера, чтобы солнце было живым
         scene.tweens.add({
             targets: this.sprite,
-            scale: 1.08,
+            scale: SUN.scale * 1.08,
             duration: 700,
             yoyo: true,
             repeat: -1
@@ -65,7 +66,7 @@ export class Sun
             targets: this.sprite,
             x: 60,
             y: 40,
-            scale: 0.4,
+            scale: SUN.scale * 0.5,
             alpha: 0,
             duration: 350,
             onComplete: () => this.destroy()

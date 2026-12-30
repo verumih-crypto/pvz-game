@@ -22,7 +22,8 @@ export class Plant
     // Вызывается, когда растение съели — игра убирает его с клетки
     onEaten?: () => void;
 
-    constructor (scene: Scene, id: PlantId, col: number, row: number, x: number, y: number)
+    // mineArmMs — сколько ждать взрыва мине (в обучении это время короче)
+    constructor (scene: Scene, id: PlantId, col: number, row: number, x: number, y: number, mineArmMs: number = COMBAT.mineArmTime)
     {
         this.scene = scene;
         this.id = id;
@@ -36,7 +37,7 @@ export class Plant
         this.timer = id === 'sunflower'
             ? COMBAT.firstSunDelay
             : id === 'potatomine'
-                ? COMBAT.mineArmTime
+                ? mineArmMs
                 : id === 'cabbage' ? COMBAT.cabbageInterval : COMBAT.fireInterval;
 
         this.sprite = scene.add.image(x, y, def.texture).setDepth(25 + row);

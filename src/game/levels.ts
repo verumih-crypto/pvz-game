@@ -108,6 +108,13 @@ export const LEVELS: LevelDef[] = [
     }
 ];
 
+// Обучение: пять растений выдаются по одному, шаги ведёт сам бой (Game.ts)
+export const TUTORIAL: LevelDef = {
+    name: 'Как играть',
+    plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage'],
+    waves: []
+};
+
 // Ключ в памяти браузера: сколько уровней уже открыто
 const UNLOCK_KEY = 'pvz-unlocked';
 
