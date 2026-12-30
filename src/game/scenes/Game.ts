@@ -1,8 +1,9 @@
 import { Scene } from 'phaser';
 import {
-    BOARD, CELL_W, CELL_H, SUN, CARD, COMBAT, PLANTS, PLANT_ORDER, PlantId,
-    ZOMBIE_SPAWN, STAND, ZOMBIES, ZombieId, cellCenter
+    BOARD, CELL_W, CELL_H, SUN, CARD, COMBAT, PLANTS, PlantId,
+    STAND, ZOMBIES, ZombieId, cellCenter
 } from '../settings';
+import { LEVELS, LevelDef, unlockLevel } from '../levels';
 import { Sun } from '../objects/Sun';
 import { Plant } from '../objects/Plant';
 import { Zombie } from '../objects/Zombie';
@@ -22,6 +23,14 @@ type PlantCard = {
 export class Game extends Scene
 {
     private sunAmount = SUN.startAmount;
+
+    // Какой уровень сейчас играется
+    private levelIndex = 0;
+    private level: LevelDef = LEVELS[0];
+
+    // Летящие снаряды капусты (для уборки при выходе с экрана)
+    private cabbages: Phaser.GameObjects.Image[] = [];
+
     private suns: Sun[] = [];
     private sunText!: Phaser.GameObjects.Text;
     private highlight!: Phaser.GameObjects.Rectangle;
@@ -33,7 +42,7 @@ export class Game extends Scene
     private selectedPlant: PlantId | null = null;
 
     // Когда карточка снова будет готова к посадке (время игры, мс)
-    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0 };
+    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0 };
 
     // Что стоит на газоне и кто идёт
     private plants: Plant[] = [];
@@ -58,9 +67,21 @@ export class Game extends Scene
         super('Game');
     }
 
+    // Номер уровня приходит из выбора уровней
+    init (data: { level?: number })
+    {
+        const index = data?.level ?? 0;
+        this.levelIndex = Math.max(0, Math.min(index, LEVELS.length - 1));
+        this.level = LEVELS[this.levelIndex];
+    }
+
     create ()
     {
+        // Запоминаем уровень, чтобы перезапуск после поражения начал его же
+        this.registry.set('level', this.levelIndex);
+
         this.sunAmount = SUN.startAmount;
+        this.cabbages = [];
         this.suns = [];
         this.plants = [];
         this.zombies = [];
@@ -72,7 +93,7 @@ export class Game extends Scene
         this.allSpawned = false;
         this.gameOver = false;
         this.selectedPlant = null;
-        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0 };
+        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0 };
 
         // Двор на весь экран
         this.add.image(this.scale.width / 2, this.scale.height / 2, 'lawn');
@@ -100,6 +121,7 @@ export class Game extends Scene
 
         // Убираем всё с поля при выходе с экрана
         this.events.once('shutdown', () => {
+            this.cabbages.forEach((cabbage) => cabbage.destroy());
             this.suns.forEach((sun) => sun.sprite.destroy());
             this.plants.forEach((plant) => plant.sprite.destroy());
             this.zombies.forEach((zombie) => zombie.sprite.destroy());
@@ -134,7 +156,7 @@ export class Game extends Scene
             .setVisible(false);
 
         // Растение-подсказка: показывается полупрозрачным на свободной клетке под курсором
-        this.preview = this.add.image(0, 0, PLANTS[PLANT_ORDER[0]].texture)
+        this.preview = this.add.image(0, 0, PLANTS[this.level.plants[0]].texture)
             .setDepth(29.5)
             .setAlpha(0.55)
             .setVisible(false);
@@ -208,7 +230,7 @@ export class Game extends Scene
     {
         const y = this.scale.height - CARD.marginBottom - CARD.height / 2;
 
-        PLANT_ORDER.forEach((id, index) => {
+        this.level.plants.forEach((id, index) => {
             const def = PLANTS[id];
             const x = CARD.marginLeft + index * (CARD.width + CARD.gap) + CARD.width / 2;
 
@@ -415,6 +437,83 @@ export class Game extends Scene
         playSound('explode');
     }
 
+    // Капуста-катапульта бросила кочан по ближнему зомби в своём ряду
+    private launchCabbage (plant: Plant)
+    {
+        // Цель — ближайший живой зомби справа в том же ряду
+        let goal: Zombie | null = null;
+        for (const zombie of this.zombies)
+        {
+            if (zombie.isDead || zombie.row !== plant.row) continue;
+            if (zombie.sprite.x <= plant.sprite.x) continue;
+            if (!goal || zombie.sprite.x < goal.sprite.x) goal = zombie;
+        }
+
+        if (!goal) return;
+        const fromX = plant.sprite.x + plant.sprite.displayWidth * 0.2;
+        const fromY = plant.sprite.y - 26;
+        const toX = goal.sprite.x;
+        const toY = goal.sprite.y + 6;
+        const arc = 110;
+
+        const sprite = this.add.image(fromX, fromY, 'cabbage-ball').setDepth(50);
+        this.cabbages.push(sprite);
+
+        // Полет по дуге: координаты считаем сами, потом шлёпаем
+        const flight = { t: 0 };
+        this.tweens.add({
+            targets: flight,
+            t: 1,
+            duration: COMBAT.cabbageFlightMs,
+            ease: 'Linear',
+            onUpdate: () => {
+                if (!sprite.active) return;
+                sprite.x = fromX + (toX - fromX) * flight.t;
+                sprite.y = fromY + (toY - fromY) * flight.t - Math.sin(Math.PI * flight.t) * arc;
+                sprite.angle += 8;
+            },
+            onComplete: () => {
+                if (sprite.active)
+                {
+                    this.splashCabbage(toX, toY, plant.row);
+                    sprite.destroy();
+                }
+                this.cabbages = this.cabbages.filter((c) => c !== sprite);
+            }
+        });
+
+        playSound('shoot');
+    }
+
+    // Капуста упала: главный урон тому, в кого попала, и брызги соседям рядом
+    private splashCabbage (x: number, y: number, row: number)
+    {
+        this.zombies.forEach((zombie) => {
+            if (zombie.isDead || zombie.row !== row) return;
+            const dist = Math.abs(zombie.sprite.x - x);
+            if (dist <= 30)
+            {
+                zombie.takeDamage(COMBAT.cabbageDamage);
+            }
+            else if (dist <= COMBAT.cabbageSplashRadius)
+            {
+                zombie.takeDamage(COMBAT.cabbageSplash);
+            }
+        });
+
+        // Зелёная клякса в месте падения
+        const splat = this.add.circle(x, y, 10, 0x9be15d, 0.8).setDepth(45);
+        this.tweens.add({
+            targets: splat,
+            scale: 2.2,
+            alpha: 0,
+            duration: 240,
+            onComplete: () => splat.destroy()
+        });
+
+        playSound('splat');
+    }
+
     // Горохострел выстрелил
     private spawnPea (plant: Plant)
     {
@@ -474,13 +573,13 @@ export class Game extends Scene
         if (this.gameOver) return;
 
         // Волны кончились — осталось только победить оставшихся зомби
-        if (index >= ZOMBIE_SPAWN.waves.length)
+        if (index >= this.level.waves.length)
         {
             this.allSpawned = true;
             return;
         }
 
-        const wave = ZOMBIE_SPAWN.waves[index];
+        const wave = this.level.waves[index];
 
         this.time.delayedCall(wave.pauseBefore, () => {
             if (this.gameOver) return;
@@ -497,7 +596,7 @@ export class Game extends Scene
     {
         if (this.gameOver) return;
 
-        const wave = ZOMBIE_SPAWN.waves[this.waveIndex];
+        const wave = this.level.waves[this.waveIndex];
         if (!wave) return;
 
         if (this.waveSpawned >= wave.order.length)
@@ -525,7 +624,7 @@ export class Game extends Scene
     {
         playSound('wave');
 
-        const isLast = index === ZOMBIE_SPAWN.waves.length - 1;
+        const isLast = index === this.level.waves.length - 1;
         const text = isLast ? 'Последняя волна!' : `Волна ${index + 1}`;
 
         const title = this.add.text(this.scale.width / 2, 96, text, {
@@ -611,6 +710,8 @@ export class Game extends Scene
     {
         if (this.gameOver) return;
         this.gameOver = true;
+        // Уровень пройден — открываем следующий
+        unlockLevel(this.levelIndex + 1);
         playSound('win');
         this.scene.start('Win');
     }
@@ -631,7 +732,7 @@ export class Game extends Scene
             plant.update(
                 delta,
                 hasZombieAhead,
-                () => this.spawnPea(plant),
+                () => (plant.id === 'cabbage' ? this.launchCabbage(plant) : this.spawnPea(plant)),
                 () => this.giveSun(plant)
             );
         });

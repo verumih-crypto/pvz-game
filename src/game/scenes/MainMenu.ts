@@ -23,7 +23,7 @@ export class MainMenu extends Scene
             align: 'center'
         }).setOrigin(0.5);
 
-        this.hint = this.add.text(this.scale.width / 2, this.scale.height - 70, 'Нажми на экран, чтобы играть', {
+        this.hint = this.add.text(this.scale.width / 2, this.scale.height - 70, 'Нажми на экран, чтобы выбрать уровень', {
             fontFamily: 'Arial', fontSize: 26, color: '#ffffff',
             stroke: '#000000', strokeThickness: 6
         }).setOrigin(0.5);
@@ -38,7 +38,7 @@ export class MainMenu extends Scene
         });
 
         this.input.once('pointerdown', () => {
-            this.scene.start('Game');
+            this.scene.start('LevelSelect');
         });
     }
 }

@@ -24,8 +24,9 @@ export class Win extends Scene
             stroke: '#000000', strokeThickness: 5
         }).setOrigin(0.5);
 
+        // Нажми — возврат к выбору уровней (следующий уже открыт)
         this.input.once('pointerdown', () => {
-            this.scene.start('MainMenu');
+            this.scene.start('LevelSelect');
         });
     }
 }

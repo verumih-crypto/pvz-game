@@ -1,7 +1,7 @@
 // Простые звуки игры без файлов: браузер сам «пищит» через встроенный синтезатор.
 // Звук включается после первого щелчка по экрану (так требует браузер).
 
-type SoundName = 'plant' | 'shoot' | 'sun' | 'bite' | 'wave' | 'win' | 'lose' | 'explode';
+type SoundName = 'plant' | 'shoot' | 'sun' | 'bite' | 'wave' | 'win' | 'lose' | 'explode' | 'splat';
 
 let ctx: AudioContext | null = null;
 
@@ -130,6 +130,11 @@ export function playSound (name: SoundName)
             // Взрыв мины: низкий гул и хруст
             beep(160, 35, 0.4, 'sawtooth', 0.3);
             crunch(0.35);
+            break;
+
+        case 'splat':
+            // Шлепок капусты
+            beep(260, 80, 0.12, 'triangle', 0.28);
             break;
     }
 }

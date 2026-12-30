@@ -3,6 +3,7 @@ import { GameOver } from './scenes/GameOver';
 import { Win } from './scenes/Win';
 import { Game as MainGame } from './scenes/Game';
 import { MainMenu } from './scenes/MainMenu';
+import { LevelSelect } from './scenes/LevelSelect';
 import { AUTO, Game, Scale } from 'phaser';
 import { Preloader } from './scenes/Preloader';
 
@@ -23,6 +24,7 @@ const config: Phaser.Types.Core.GameConfig = {
         Boot,
         Preloader,
         MainMenu,
+        LevelSelect,
         MainGame,
         GameOver,
         Win

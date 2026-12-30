@@ -35,7 +35,9 @@ export class Plant
         // Сколько ждать до первого действия
         this.timer = id === 'sunflower'
             ? COMBAT.firstSunDelay
-            : id === 'potatomine' ? COMBAT.mineArmTime : COMBAT.fireInterval;
+            : id === 'potatomine'
+                ? COMBAT.mineArmTime
+                : id === 'cabbage' ? COMBAT.cabbageInterval : COMBAT.fireInterval;
 
         this.sprite = scene.add.image(x, y, def.texture).setDepth(25 + row);
 
@@ -85,10 +87,10 @@ export class Plant
         }
         else
         {
-            // Горохострел ждёт зомби в своём ряду справа
+            // Горохострел и капуста ждут зомби в своём ряду справа
             if (hasZombieAhead)
             {
-                this.timer = COMBAT.fireInterval;
+                this.timer = this.id === 'cabbage' ? COMBAT.cabbageInterval : COMBAT.fireInterval;
                 shoot();
             }
             else

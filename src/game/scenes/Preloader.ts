@@ -41,6 +41,7 @@ export class Preloader extends Scene
         this.load.image('peashooter', 'peashooter.png');
         this.load.image('wallnut', 'wallnut.png');
         this.load.image('potato-mine', 'potato-mine.png');
+        this.load.image('cabbage', 'cabbage-pult.png');
 
         // Зомби (пока просто загружены, в бой пойдут позже)
         this.load.image('zombie', 'zombie.png');
@@ -52,7 +53,28 @@ export class Preloader extends Scene
     {
         this.createSunTexture();
         this.createPeaTexture();
+        this.createCabbageTexture();
         this.scene.start('MainMenu');
+    }
+
+    // Снаряд капусты: зелёный кочан. Рисуем кодом, картинка не нужна.
+    private createCabbageTexture ()
+    {
+        const size = 28;
+        const c = size / 2;
+        const g = this.make.graphics({ x: 0, y: 0 }, false);
+
+        g.fillStyle(0x8bd94a, 1);
+        g.fillCircle(c, c, 11);
+        g.lineStyle(2, 0x2f6b12, 1);
+        g.strokeCircle(c, c, 11);
+        g.lineStyle(2, 0x5fa82a, 1);
+        g.strokeCircle(c - 1, c - 1, 5);
+        g.fillStyle(0xd6ff9e, 0.9);
+        g.fillCircle(c - 4, c - 4, 2.5);
+
+        g.generateTexture('cabbage-ball', size, size);
+        g.destroy();
     }
 
     // Горошина: зелёный шарик. Рисуем кодом, картинка не нужна.

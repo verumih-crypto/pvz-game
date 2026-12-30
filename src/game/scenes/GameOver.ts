@@ -25,7 +25,8 @@ export class GameOver extends Scene
         }).setOrigin(0.5);
 
         this.input.once('pointerdown', () => {
-            this.scene.start('MainMenu');
+            // Пробуем тот же уровень ещё раз
+            this.scene.start('Game', { level: this.registry.get('level') ?? 0 });
         });
     }
 }

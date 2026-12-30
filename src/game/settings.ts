@@ -31,17 +31,18 @@ export const SUN = {
 
 // Растения: имя, картинка, цена, запас здоровья и высота на газоне
 // Высота чуть больше клетки — так растение смотрится «как в PvZ»
-export type PlantId = 'sunflower' | 'peashooter' | 'wallnut' | 'potatomine';
+export type PlantId = 'sunflower' | 'peashooter' | 'wallnut' | 'potatomine' | 'cabbage';
 
 export const PLANTS: Record<PlantId, { name: string; texture: string; cost: number; hp: number; height: number; recharge: number }> = {
     sunflower: { name: 'Подсолнух', texture: 'sunflower', cost: 50, hp: 60, height: 74, recharge: 5000 },
     peashooter: { name: 'Горохострел', texture: 'peashooter', cost: 100, hp: 60, height: 68, recharge: 5000 },
     wallnut: { name: 'Стена-орех', texture: 'wallnut', cost: 50, hp: 320, height: 58, recharge: 10000 },
-    potatomine: { name: 'Картошка-мина', texture: 'potato-mine', cost: 25, hp: 60, height: 54, recharge: 20000 }
+    potatomine: { name: 'Картошка-мина', texture: 'potato-mine', cost: 25, hp: 60, height: 54, recharge: 20000 },
+    cabbage: { name: 'Капуста-катапульта', texture: 'cabbage', cost: 100, hp: 60, height: 70, recharge: 7500 }
 };
 
-// Порядок карточек внизу экрана
-export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut', 'potatomine'];
+// Порядок карточек по умолчанию (полный список всех растений)
+export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage'];
 
 // Карточки растений внизу экрана
 export const CARD = {
@@ -75,7 +76,17 @@ export const COMBAT = {
     // Радиус взрыва: кто в нём стоит, тот погибает (пикселей)
     mineBlast: 70,
     // Урон взрыва (зомби в радиусе погибают сразу)
-    mineDamage: 9999
+    mineDamage: 9999,
+    // Как часто капуста-катапульта бросает капусту (мс)
+    cabbageInterval: 2600,
+    // Урон прямого попадания капусты
+    cabbageDamage: 40,
+    // Урон брызг соседним зомби
+    cabbageSplash: 20,
+    // Радиус брызг капусты (пикселей)
+    cabbageSplashRadius: 55,
+    // Сколько летит капуста (мс)
+    cabbageFlightMs: 850
 } as const;
 
 // Зомби: имя, картинка, здоровье, скорость (пикселей в секунду) и высота
@@ -86,40 +97,6 @@ export const ZOMBIES: Record<ZombieId, { name: string; texture: string; hp: numb
     'zombie-cone': { name: 'Зомби в конусе', texture: 'zombie-cone', hp: 200, speed: 12, height: 86 },
     'zombie-bucket': { name: 'Зомби в ведре', texture: 'zombie-bucket', hp: 350, speed: 10, height: 86 }
 };
-
-// Волна зомби: кто идёт, как часто и сколько ждать перед ней
-export type ZombieWave = {
-    // Кто выходит в этой волне по порядку
-    order: ZombieId[];
-    // Промежуток между зомби в волне (мс)
-    interval: number;
-    // Пауза перед началом волны (мс), считается от последнего зомби прошлой волны
-    pauseBefore: number;
-};
-
-// Волны уровня: идут по порядку, с каждой волной зомби больше и они крепче
-export const ZOMBIE_SPAWN = {
-    waves: [
-        {
-            // Волна 1: три обычных зомби
-            order: ['zombie', 'zombie', 'zombie'],
-            interval: 9000,
-            pauseBefore: 9000
-        },
-        {
-            // Волна 2: четыре зомби, один в конусе
-            order: ['zombie', 'zombie-cone', 'zombie', 'zombie'],
-            interval: 8000,
-            pauseBefore: 14000
-        },
-        {
-            // Волна 3 (последняя): пять зомби, конусы и ведро
-            order: ['zombie-cone', 'zombie', 'zombie-bucket', 'zombie-cone', 'zombie'],
-            interval: 7000,
-            pauseBefore: 14000
-        }
-    ] as ZombieWave[]
-} as const;
 
 // Как стоит на клетке растение и зомби: их низ (ноги) чуть выше нижнего края клетки
 export const STAND = {
