@@ -11,7 +11,7 @@ import { Pea } from '../objects/Pea';
 import { playSound } from '../sounds';
 
 // Сколько всего карточек растений может быть внизу (для места кнопки лопаты)
-const PLANT_ORDER_LENGTH = 6;
+const PLANT_ORDER_LENGTH = 7;
 
 // Одна карточка растения внизу экрана
 type PlantCard = {
@@ -65,7 +65,7 @@ export class Game extends Scene
     private shovelBg!: Phaser.GameObjects.Rectangle;
 
     // Когда карточка снова будет готова к посадке (время игры, мс)
-    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0 };
+    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0 };
 
     // Что стоит на газоне и кто идёт
     private plants: Plant[] = [];
@@ -128,7 +128,7 @@ export class Game extends Scene
         this.gameOver = false;
         this.selectedPlant = null;
         this.shovelMode = false;
-        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0 };
+        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0 };
 
         // Фон уровня на весь экран (двор или Древний Египет)
         // Картинка Египта большая (4048×1750), поэтому подгоняем её под размер экрана
@@ -561,6 +561,34 @@ export class Game extends Scene
 
             if (trigger) this.explodeMine(mine);
         });
+    }
+
+    // Боп-чой бьёт кулаком ближайшего зомби в своём ряду рядом с собой
+    private punchBopChoy (plant: Plant)
+    {
+        let goal: Zombie | null = null;
+        for (const zombie of this.zombies)
+        {
+            if (zombie.isDead || zombie.row !== plant.row) continue;
+            const dist = zombie.sprite.x - plant.sprite.x;
+            if (dist < -25 || dist > COMBAT.bopRange) continue;
+            if (!goal || Math.abs(dist) < Math.abs(goal.sprite.x - plant.sprite.x)) goal = zombie;
+        }
+
+        if (!goal) return;
+
+        goal.takeDamage(COMBAT.bopDamage);
+
+        // Короткий выпад кулаком
+        const baseX = plant.sprite.x;
+        this.tweens.add({
+            targets: plant.sprite,
+            x: baseX + 9,
+            duration: 90,
+            yoyo: true
+        });
+
+        playSound('splat');
     }
 
     // Ледяной салат: когда зомби подошёл близко — замораживает его и исчезает сам
@@ -1116,14 +1144,23 @@ export class Game extends Scene
 
         // 1. Растения: подсолнухи дают солнце, горохострелы стреляют
         this.plants.forEach((plant) => {
-            const hasZombieAhead = this.zombies.some(
-                (zombie) => zombie.row === plant.row && zombie.sprite.x > plant.sprite.x
-            );
+            // Боп-чой бьёт только того, кто рядом; остальные — зомби справа в своём ряду
+            const hasZombieAhead = plant.id === 'bopchoy'
+                ? this.zombies.some((zombie) => {
+                    if (zombie.isDead || zombie.row !== plant.row) return false;
+                    const dist = zombie.sprite.x - plant.sprite.x;
+                    return dist >= -25 && dist <= COMBAT.bopRange;
+                })
+                : this.zombies.some(
+                    (zombie) => zombie.row === plant.row && zombie.sprite.x > plant.sprite.x
+                );
 
             plant.update(
                 delta,
                 hasZombieAhead,
-                () => (plant.id === 'cabbage' ? this.launchCabbage(plant) : this.spawnPea(plant)),
+                () => (plant.id === 'cabbage'
+                    ? this.launchCabbage(plant)
+                    : plant.id === 'bopchoy' ? this.punchBopChoy(plant) : this.spawnPea(plant)),
                 () => this.giveSun(plant)
             );
         });

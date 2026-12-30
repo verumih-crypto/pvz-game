@@ -194,7 +194,7 @@ export const LEVELS: LevelDef[] = [
         // Уровень 6: самое большое войско в Древнем Египте
         name: 'Фараоновы полчища',
         map: 'egypt',
-        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce'],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy'],
         waves: [
             {
                 order: ['zombie', 'zombie-cone', 'zombie', 'zombie'],

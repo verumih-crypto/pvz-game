@@ -38,7 +38,9 @@ export class Plant
             ? COMBAT.firstSunDelay
             : id === 'potatomine'
                 ? mineArmMs
-                : id === 'cabbage' ? COMBAT.cabbageInterval : COMBAT.fireInterval;
+                : id === 'cabbage'
+                    ? COMBAT.cabbageInterval
+                    : id === 'bopchoy' ? COMBAT.bopInterval : COMBAT.fireInterval;
 
         // Ледяной салат сам ничего не делает: его проверяет бой (checkIceLettuce)
         if (id === 'icelettuce') this.timer = 0;
@@ -91,10 +93,12 @@ export class Plant
         }
         else
         {
-            // Горохострел и капуста ждут зомби в своём ряду справа
+            // Горохострел, капуста и боп-чой ждут зомби рядом
             if (hasZombieAhead)
             {
-                this.timer = this.id === 'cabbage' ? COMBAT.cabbageInterval : COMBAT.fireInterval;
+                this.timer = this.id === 'cabbage'
+                    ? COMBAT.cabbageInterval
+                    : this.id === 'bopchoy' ? COMBAT.bopInterval : COMBAT.fireInterval;
                 shoot();
             }
             else
