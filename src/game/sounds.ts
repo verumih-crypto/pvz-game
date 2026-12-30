@@ -1,7 +1,7 @@
 // Простые звуки игры без файлов: браузер сам «пищит» через встроенный синтезатор.
 // Звук включается после первого щелчка по экрану (так требует браузер).
 
-type SoundName = 'plant' | 'shoot' | 'sun' | 'bite' | 'wave' | 'win' | 'lose' | 'explode' | 'splat' | 'dig' | 'pause';
+type SoundName = 'plant' | 'shoot' | 'sun' | 'bite' | 'wave' | 'win' | 'lose' | 'explode' | 'splat' | 'dig' | 'pause' | 'freeze';
 
 let ctx: AudioContext | null = null;
 
@@ -147,6 +147,12 @@ export function playSound (name: SoundName)
             // Короткий щелчок паузы
             beep(520, 520, 0.07, 'sine', 0.18);
             beep(390, 390, 0.09, 'sine', 0.18, 0.07);
+            break;
+
+        case 'freeze':
+            // Ледяной звон заморозки
+            beep(1500, 2300, 0.12, 'sine', 0.2);
+            beep(2200, 1200, 0.22, 'triangle', 0.16, 0.08);
             break;
     }
 }

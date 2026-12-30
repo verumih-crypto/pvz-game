@@ -13,10 +13,15 @@ export type ZombieWave = {
     pauseBefore: number;
 };
 
+// Какая картинка-фон у уровня: обычный двор или Древний Египет
+export type MapId = 'lawn' | 'egypt';
+
 // Описание одного уровня
 export type LevelDef = {
     // Название уровня для выбора уровней
     name: string;
+    // Картинка-фон уровня
+    map: MapId;
     // Растения, которые можно сажать на этом уровне (и порядок карточек)
     plants: PlantId[];
     // Волны зомби по порядку
@@ -28,6 +33,7 @@ export const LEVELS: LevelDef[] = [
     {
         // Уровень 1: знакомство с игрой
         name: 'Первый двор',
+        map: 'lawn',
         plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine'],
         waves: [
             {
@@ -50,6 +56,7 @@ export const LEVELS: LevelDef[] = [
     {
         // Уровень 2: появляется капуста-катапульта
         name: 'Капустный день',
+        map: 'lawn',
         plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage'],
         waves: [
             {
@@ -77,6 +84,7 @@ export const LEVELS: LevelDef[] = [
     {
         // Уровень 3: большая толпа зомби
         name: 'Большая толпа',
+        map: 'lawn',
         plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage'],
         waves: [
             {
@@ -105,12 +113,132 @@ export const LEVELS: LevelDef[] = [
                 pauseBefore: 11000
             }
         ]
+    },
+    {
+        // Уровень 4: новый фон — Древний Египет, зомби идут плотнее
+        name: 'Древний Египет',
+        map: 'egypt',
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage'],
+        waves: [
+            {
+                order: ['zombie', 'zombie', 'zombie'],
+                interval: 8000,
+                pauseBefore: 8000
+            },
+            {
+                order: ['zombie-cone', 'zombie', 'zombie-cone'],
+                interval: 8000,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie', 'zombie-cone', 'zombie-bucket', 'zombie'],
+                interval: 7500,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie'],
+                interval: 7000,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie'],
+                interval: 6500,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone'],
+                interval: 6000,
+                pauseBefore: 11000
+            }
+        ]
+    },
+    {
+        // Уровень 5: тем же пескам Египта помогают ледяной салат и капуста
+        name: 'Пески и лёд',
+        map: 'egypt',
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce'],
+        waves: [
+            {
+                order: ['zombie', 'zombie', 'zombie'],
+                interval: 8000,
+                pauseBefore: 8000
+            },
+            {
+                order: ['zombie', 'zombie-cone', 'zombie', 'zombie-cone'],
+                interval: 7500,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-cone', 'zombie-bucket', 'zombie', 'zombie-cone'],
+                interval: 7000,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie', 'zombie-cone'],
+                interval: 6500,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie'],
+                interval: 6000,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone'],
+                interval: 5500,
+                pauseBefore: 11000
+            }
+        ]
+    },
+    {
+        // Уровень 6: самое большое войско в Древнем Египте
+        name: 'Фараоновы полчища',
+        map: 'egypt',
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce'],
+        waves: [
+            {
+                order: ['zombie', 'zombie-cone', 'zombie', 'zombie'],
+                interval: 7500,
+                pauseBefore: 8000
+            },
+            {
+                order: ['zombie-cone', 'zombie', 'zombie-bucket', 'zombie-cone'],
+                interval: 7000,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie', 'zombie-cone'],
+                interval: 6500,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone'],
+                interval: 6000,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket'],
+                interval: 5500,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone'],
+                interval: 5200,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-bucket', 'zombie-cone'],
+                interval: 5000,
+                pauseBefore: 10500
+            }
+        ]
     }
 ];
 
 // Обучение: пять растений выдаются по одному, шаги ведёт сам бой (Game.ts)
 export const TUTORIAL: LevelDef = {
     name: 'Как играть',
+    map: 'lawn',
     plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage'],
     waves: []
 };

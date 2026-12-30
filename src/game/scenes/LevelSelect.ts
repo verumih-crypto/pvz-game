@@ -12,6 +12,7 @@ type SelectCard = {
 
 // Выбор уровней: карточки уровней на фоне двора.
 // Первым идёт обучение, затем уровни; следующие открываются после победы на прошлом.
+// Карточек много, поэтому они стоят в два ряда.
 export class LevelSelect extends Scene
 {
     constructor ()
@@ -24,9 +25,9 @@ export class LevelSelect extends Scene
         this.add.image(this.scale.width / 2, this.scale.height / 2, 'lawn');
         this.cameras.main.setBackgroundColor(0x20361b);
 
-        this.add.text(this.scale.width / 2, 78, 'Выбери уровень', {
-            fontFamily: 'Arial Black', fontSize: 46, color: '#f7f56b',
-            stroke: '#2b4d16', strokeThickness: 9
+        this.add.text(this.scale.width / 2, 44, 'Выбери уровень', {
+            fontFamily: 'Arial Black', fontSize: 40, color: '#f7f56b',
+            stroke: '#2b4d16', strokeThickness: 8
         }).setOrigin(0.5);
 
         const unlocked = unlockedCount();
@@ -52,15 +53,22 @@ export class LevelSelect extends Scene
             })
         ];
 
-        const cardW = 240;
-        const cardH = 210;
-        const gap = 24;
-        const total = cards.length * cardW + (cards.length - 1) * gap;
-        const startX = (this.scale.width - total) / 2 + cardW / 2;
-        const y = 280;
+        // В одном ряду не больше четырёх карточек
+        const perRow = 4;
+        const cardW = 200;
+        const cardH = 164;
+        const gap = 16;
+        const rowY = [176, 360];
 
         cards.forEach((card, index) => {
-            const x = startX + index * (cardW + gap);
+            const row = Math.floor(index / perRow);
+            const inRow = Math.min(perRow, cards.length - row * perRow);
+            const posInRow = index % perRow;
+            const total = inRow * cardW + (inRow - 1) * gap;
+            const startX = (this.scale.width - total) / 2 + cardW / 2;
+
+            const x = startX + posInRow * (cardW + gap);
+            const y = rowY[row];
             const isOpen = card.open;
 
             // Карточка уровня
@@ -68,21 +76,21 @@ export class LevelSelect extends Scene
                 .setStrokeStyle(4, isOpen ? 0xd9a441 : 0x666666);
             bg.setInteractive({ useHandCursor: isOpen });
 
-            this.add.text(x, y - 62, card.title, {
-                fontFamily: 'Arial Black', fontSize: 26, color: '#ffe95c',
+            this.add.text(x, y - 50, card.title, {
+                fontFamily: 'Arial Black', fontSize: 21, color: '#ffe95c',
                 stroke: '#3b2b00', strokeThickness: 5
             }).setOrigin(0.5);
 
-            this.add.text(x, y - 14, card.name, {
-                fontFamily: 'Arial', fontSize: 22, color: isOpen ? '#ffffff' : '#aaaaaa',
+            this.add.text(x, y - 6, card.name, {
+                fontFamily: 'Arial', fontSize: 18, color: isOpen ? '#ffffff' : '#aaaaaa',
                 stroke: '#000000', strokeThickness: 4,
-                align: 'center', wordWrap: { width: cardW - 24 }
+                align: 'center', wordWrap: { width: cardW - 20 }
             }).setOrigin(0.5);
 
-            this.add.text(x, y + 48, card.line, {
-                fontFamily: 'Arial', fontSize: 18, color: isOpen ? '#d6ff9e' : '#999999',
+            this.add.text(x, y + 44, card.line, {
+                fontFamily: 'Arial', fontSize: 15, color: isOpen ? '#d6ff9e' : '#999999',
                 stroke: '#000000', strokeThickness: 3,
-                align: 'center', wordWrap: { width: cardW - 24 }
+                align: 'center', wordWrap: { width: cardW - 20 }
             }).setOrigin(0.5);
 
             if (isOpen)
@@ -92,8 +100,8 @@ export class LevelSelect extends Scene
         });
 
         // Назад в главное меню
-        const back = this.add.text(this.scale.width / 2, this.scale.height - 36, 'Назад в меню', {
-            fontFamily: 'Arial', fontSize: 22, color: '#ffffff',
+        const back = this.add.text(this.scale.width / 2, this.scale.height - 24, 'Назад в меню', {
+            fontFamily: 'Arial', fontSize: 20, color: '#ffffff',
             stroke: '#000000', strokeThickness: 5
         }).setOrigin(0.5).setInteractive({ useHandCursor: true });
 

@@ -14,6 +14,8 @@ export class Zombie
     private scene: Scene;
     private biteTimer = 0;
     private dying = false;
+    // Сколько миллисекунд зомби ещё стоит замороженным
+    private frozenMs = 0;
 
     constructor (scene: Scene, id: ZombieId, row: number, x: number, y: number)
     {
@@ -46,10 +48,34 @@ export class Zombie
         return this.sprite.x - this.sprite.displayWidth * 0.3;
     }
 
+    // Заморозить зомби: он стоит на месте и не кусается, пока не растает
+    freeze (ms: number)
+    {
+        if (this.dying) return;
+
+        this.frozenMs = Math.max(this.frozenMs, ms);
+        this.sprite.setTint(0x99ddff);
+    }
+
+    get isFrozen ()
+    {
+        return this.frozenMs > 0;
+    }
+
     // Каждый кадр: идёт или ест. Возвращает true, если дошёл до дома.
     update (delta: number, targetPlant: { x: number; width: number; takeDamage: (n: number) => void } | null): boolean
     {
         if (this.dying) return false;
+
+        // Замороженный зомби стоит столбом
+        if (this.frozenMs > 0)
+        {
+            this.frozenMs -= delta;
+            if (this.frozenMs > 0) return false;
+
+            this.frozenMs = 0;
+            this.sprite.clearTint();
+        }
 
         if (targetPlant)
         {
@@ -82,7 +108,10 @@ export class Zombie
 
         this.sprite.setTint(0xff9999);
         this.scene.time.delayedCall(80, () => {
-            if (!this.dying) this.sprite.clearTint();
+            if (this.dying) return;
+            // Замороженный зомби после вспышки снова становится голубым
+            if (this.frozenMs > 0) this.sprite.setTint(0x99ddff);
+            else this.sprite.clearTint();
         });
 
         if (this.hp <= 0)

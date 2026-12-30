@@ -35,6 +35,7 @@ export class Preloader extends Scene
         // Картинки игры лежат в папке public/assets
         this.load.setPath('assets');
         this.load.image('lawn', 'lawn.png');
+        this.load.image('egypt', 'egypt.webp');
 
         // Растения
         this.load.image('sunflower', 'sunflower.png');
@@ -42,6 +43,7 @@ export class Preloader extends Scene
         this.load.image('wallnut', 'wallnut.png');
         this.load.image('potato-mine', 'potato-mine.png');
         this.load.image('cabbage', 'cabbage-pult.png');
+        this.load.image('ice-lettuce', 'ice-lettuce.png');
 
         // Лопата для выкапывания растений
         this.load.image('shovel', 'shovel.png');

@@ -40,6 +40,9 @@ export class Plant
                 ? mineArmMs
                 : id === 'cabbage' ? COMBAT.cabbageInterval : COMBAT.fireInterval;
 
+        // Ледяной салат сам ничего не делает: его проверяет бой (checkIceLettuce)
+        if (id === 'icelettuce') this.timer = 0;
+
         this.sprite = scene.add.image(x, y, def.texture).setDepth(25 + row);
 
         // Пока мина не готова, она серая и чуть прижата к земле
@@ -54,7 +57,7 @@ export class Plant
     {
         if (this.dead) return;
 
-        if (this.id === 'wallnut')
+        if (this.id === 'wallnut' || this.id === 'icelettuce')
         {
             return;
         }

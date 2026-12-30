@@ -11,7 +11,7 @@ import { Pea } from '../objects/Pea';
 import { playSound } from '../sounds';
 
 // Сколько всего карточек растений может быть внизу (для места кнопки лопаты)
-const PLANT_ORDER_LENGTH = 5;
+const PLANT_ORDER_LENGTH = 6;
 
 // Одна карточка растения внизу экрана
 type PlantCard = {
@@ -65,7 +65,7 @@ export class Game extends Scene
     private shovelBg!: Phaser.GameObjects.Rectangle;
 
     // Когда карточка снова будет готова к посадке (время игры, мс)
-    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0 };
+    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0 };
 
     // Что стоит на газоне и кто идёт
     private plants: Plant[] = [];
@@ -128,10 +128,12 @@ export class Game extends Scene
         this.gameOver = false;
         this.selectedPlant = null;
         this.shovelMode = false;
-        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0 };
+        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0 };
 
-        // Двор на весь экран
-        this.add.image(this.scale.width / 2, this.scale.height / 2, 'lawn');
+        // Фон уровня на весь экран (двор или Древний Египет)
+        // Картинка Египта большая (4048×1750), поэтому подгоняем её под размер экрана
+        this.add.image(this.scale.width / 2, this.scale.height / 2, this.level.map)
+            .setDisplaySize(this.scale.width, this.scale.height);
 
         this.drawGrid();
         this.createHighlight();
@@ -558,6 +560,41 @@ export class Game extends Scene
             });
 
             if (trigger) this.explodeMine(mine);
+        });
+    }
+
+    // Ледяной салат: когда зомби подошёл близко — замораживает его и исчезает сам
+    private checkIceLettuce ()
+    {
+        this.plants.forEach((lettuce) => {
+            if (lettuce.id !== 'icelettuce' || lettuce.isDead) return;
+
+            // Ищем ближайшего живого зомби своего ряда, который ещё не прошёл салат
+            let goal: Zombie | null = null;
+            for (const zombie of this.zombies)
+            {
+                if (zombie.isDead || zombie.row !== lettuce.row) continue;
+                const dist = zombie.sprite.x - lettuce.sprite.x;
+                if (dist < -10 || dist > COMBAT.freezeRange) continue;
+                if (!goal || zombie.sprite.x < goal.sprite.x) goal = zombie;
+            }
+
+            if (!goal) return;
+
+            goal.freeze(COMBAT.freezeMs);
+            lettuce.takeDamage(9999);
+
+            // Голубая льдинка-вспышка
+            const puff = this.add.circle(goal.sprite.x, goal.sprite.y, 16, 0xbfefff, 0.75).setDepth(45);
+            this.tweens.add({
+                targets: puff,
+                scale: 2.4,
+                alpha: 0,
+                duration: 280,
+                onComplete: () => puff.destroy()
+            });
+
+            playSound('freeze');
         });
     }
 
@@ -1093,6 +1130,9 @@ export class Game extends Scene
 
         // 1б. Картошка-мина: ждёт зомби и взрывается
         this.checkMines();
+
+        // 1в. Ледяной салат: замораживает зомби рядом
+        this.checkIceLettuce();
 
         // 2. Зомби: идут или едят растение на пути
         this.zombies.forEach((zombie) => {

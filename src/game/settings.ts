@@ -33,18 +33,20 @@ export const SUN = {
 
 // Растения: имя, картинка, цена, запас здоровья и высота на газоне
 // Высота чуть больше клетки — так растение смотрится «как в PvZ»
-export type PlantId = 'sunflower' | 'peashooter' | 'wallnut' | 'potatomine' | 'cabbage';
+export type PlantId = 'sunflower' | 'peashooter' | 'wallnut' | 'potatomine' | 'cabbage' | 'icelettuce';
 
 export const PLANTS: Record<PlantId, { name: string; texture: string; cost: number; hp: number; height: number; recharge: number }> = {
     sunflower: { name: 'Подсолнух', texture: 'sunflower', cost: 50, hp: 60, height: 74, recharge: 5000 },
     peashooter: { name: 'Горохострел', texture: 'peashooter', cost: 100, hp: 60, height: 68, recharge: 5000 },
     wallnut: { name: 'Стена-орех', texture: 'wallnut', cost: 50, hp: 320, height: 58, recharge: 10000 },
     potatomine: { name: 'Картошка-мина', texture: 'potato-mine', cost: 25, hp: 60, height: 54, recharge: 20000 },
-    cabbage: { name: 'Капуста-катапульта', texture: 'cabbage', cost: 100, hp: 60, height: 70, recharge: 7500 }
+    cabbage: { name: 'Капуста-катапульта', texture: 'cabbage', cost: 100, hp: 60, height: 70, recharge: 7500 },
+    // Бесплатный салат: замораживает первого зомби рядом и исчезает
+    icelettuce: { name: 'Ледяной салат', texture: 'ice-lettuce', cost: 0, hp: 60, height: 56, recharge: 8000 }
 };
 
 // Порядок карточек по умолчанию (полный список всех растений)
-export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage'];
+export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce'];
 
 // Лопата: кнопка справа от карточек, чтобы выкапывать растения
 export const SHOVEL = {
@@ -94,7 +96,11 @@ export const COMBAT = {
     // Радиус брызг капусты (пикселей)
     cabbageSplashRadius: 55,
     // Сколько летит капуста (мс)
-    cabbageFlightMs: 850
+    cabbageFlightMs: 850,
+    // На каком расстоянии от ледяного салата зомби замерзает (пикселей)
+    freezeRange: 66,
+    // Сколько зомби стоит замороженным (мс)
+    freezeMs: 8000
 } as const;
 
 // Зомби: имя, картинка, здоровье, скорость (пикселей в секунду) и высота
