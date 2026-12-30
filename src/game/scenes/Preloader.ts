@@ -50,7 +50,26 @@ export class Preloader extends Scene
     create ()
     {
         this.createSunTexture();
+        this.createPeaTexture();
         this.scene.start('MainMenu');
+    }
+
+    // Горошина: зелёный шарик. Рисуем кодом, картинка не нужна.
+    private createPeaTexture ()
+    {
+        const size = 18;
+        const c = size / 2;
+        const g = this.make.graphics({ x: 0, y: 0 }, false);
+
+        g.fillStyle(0x8bd94a, 1);
+        g.fillCircle(c, c, 7);
+        g.lineStyle(2, 0x2f6b12, 1);
+        g.strokeCircle(c, c, 7);
+        g.fillStyle(0xd6ff9e, 0.9);
+        g.fillCircle(c - 2, c - 2, 2.5);
+
+        g.generateTexture('pea', size, size);
+        g.destroy();
     }
 
     // Рисуем солнце кодом: жёлтый круг с лучами. Позже заменим картинкой.

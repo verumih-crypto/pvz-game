@@ -1,6 +1,12 @@
 import { Scene } from 'phaser';
-import { BOARD, CELL_W, CELL_H, SUN, CARD, PLANTS, PLANT_ORDER, PlantId, cellCenter } from '../settings';
+import {
+    BOARD, CELL_W, CELL_H, SUN, CARD, COMBAT, PLANTS, PLANT_ORDER, PlantId,
+    ZOMBIE_SPAWN, cellCenter
+} from '../settings';
 import { Sun } from '../objects/Sun';
+import { Plant } from '../objects/Plant';
+import { Zombie } from '../objects/Zombie';
+import { Pea } from '../objects/Pea';
 
 // Одна карточка растения внизу экрана
 type PlantCard = {
@@ -10,8 +16,7 @@ type PlantCard = {
     image: Phaser.GameObjects.Image;
 };
 
-// Сам бой: газон, сетка, солнце, карточки растений и посадка.
-// Зомби и стрельба будут на следующем шаге.
+// Сам бой: газон, солнце, растения, зомби и горошины.
 export class Game extends Scene
 {
     private sunAmount = SUN.startAmount;
@@ -22,8 +27,19 @@ export class Game extends Scene
     private cards: PlantCard[] = [];
     private selectedPlant: PlantId | null = null;
 
+    // Что стоит на газоне и кто идёт
+    private plants: Plant[] = [];
+    private zombies: Zombie[] = [];
+    private peas: Pea[] = [];
+
     // Какие клетки уже заняты растением
     private occupied = new Set<string>();
+
+    // Сколько зомби уже вышло — чтобы брать тип из списка по порядку
+    private zombiesSpawned = 0;
+
+    // Бой уже проигран? Тогда не спавним больше ничего
+    private gameOver = false;
 
     constructor ()
     {
@@ -32,6 +48,17 @@ export class Game extends Scene
 
     create ()
     {
+        this.sunAmount = SUN.startAmount;
+        this.suns = [];
+        this.plants = [];
+        this.zombies = [];
+        this.peas = [];
+        this.cards = [];
+        this.occupied.clear();
+        this.zombiesSpawned = 0;
+        this.gameOver = false;
+        this.selectedPlant = null;
+
         // Двор на весь экран
         this.add.image(this.scale.width / 2, this.scale.height / 2, 'lawn');
 
@@ -53,10 +80,22 @@ export class Game extends Scene
         });
         this.spawnSun();
 
-        // Убираем солнца при выходе с экрана
+        // Зомби выходят по таймеру
+        this.time.delayedCall(ZOMBIE_SPAWN.firstDelay, () => {
+            this.spawnZombie();
+            this.time.addEvent({
+                delay: ZOMBIE_SPAWN.interval,
+                loop: true,
+                callback: () => this.spawnZombie()
+            });
+        });
+
+        // Убираем всё с поля при выходе с экрана
         this.events.once('shutdown', () => {
             this.suns.forEach((sun) => sun.sprite.destroy());
-            this.suns = [];
+            this.plants.forEach((plant) => plant.sprite.destroy());
+            this.zombies.forEach((zombie) => zombie.sprite.destroy());
+            this.peas.forEach((pea) => pea.destroy());
         });
     }
 
@@ -178,7 +217,7 @@ export class Game extends Scene
     // Щелчок по газону: если что-то выбрано — сажаем
     private onFieldClick (x: number, y: number)
     {
-        if (!this.selectedPlant) return;
+        if (this.gameOver || !this.selectedPlant) return;
 
         const cell = this.cellAt(x, y);
         if (!cell) return;
@@ -198,27 +237,52 @@ export class Game extends Scene
         const def = PLANTS[id];
         const center = cellCenter(col, row);
 
-        const sprite = this.add.image(center.x, center.y, def.texture)
-            .setDepth(25 + row);
-
-        // Подгоняем размер под клетку: высота растения — def.height
-        const baseScale = def.height / sprite.height;
-        sprite.setScale(baseScale * 0.3);
+        const plant = new Plant(this, id, col, row, center.x, center.y);
+        const baseScale = def.height / plant.sprite.height;
 
         // Растение «вырастает» из земли
+        plant.sprite.setScale(baseScale * 0.3);
         this.tweens.add({
-            targets: sprite,
+            targets: plant.sprite,
             scale: baseScale,
             duration: 180,
             ease: 'Back.Out'
         });
 
+        // Когда растение съели — освобождаем клетку
+        plant.onEaten = () => {
+            this.occupied.delete(`${col},${row}`);
+            this.plants = this.plants.filter((p) => p !== plant);
+        };
+
+        this.plants.push(plant);
         this.occupied.add(`${col},${row}`);
         this.spendSun(def.cost);
 
         // После посадки выбор сбрасывается
         this.selectedPlant = null;
         this.refreshCards();
+    }
+
+    // Горохострел выстрелил
+    private spawnPea (plant: Plant)
+    {
+        const x = plant.sprite.x + plant.sprite.displayWidth * 0.35;
+        const y = plant.sprite.y - 8;
+        this.peas.push(new Pea(this, x, y, plant.row));
+    }
+
+    // Подсолнух дал солнце
+    private giveSun (plant: Plant)
+    {
+        const sun = new Sun(
+            this,
+            plant.sprite.x,
+            plant.sprite.y + 16,
+            () => this.addSun(SUN.value),
+            plant.sprite.y - 28
+        );
+        this.suns.push(sun);
     }
 
     // Куда попал щелчок — какая это клетка (или ничего)
@@ -238,6 +302,8 @@ export class Game extends Scene
     // Новое солнце падает с неба
     private spawnSun ()
     {
+        if (this.gameOver) return;
+
         // Случайная точка в пределах газона
         const minX = BOARD.left + CELL_W;
         const maxX = BOARD.right - CELL_W;
@@ -248,6 +314,21 @@ export class Game extends Scene
         const landingY = minY + Math.random() * (maxY - minY);
 
         this.suns.push(new Sun(this, x, landingY, () => this.addSun(SUN.value)));
+    }
+
+    // Новый зомби выходит справа
+    private spawnZombie ()
+    {
+        if (this.gameOver) return;
+
+        const order = ZOMBIE_SPAWN.order;
+        const id = order[this.zombiesSpawned % order.length];
+        this.zombiesSpawned++;
+
+        const row = Math.floor(Math.random() * BOARD.rows);
+        const y = cellCenter(0, row).y + 4;
+
+        this.zombies.push(new Zombie(this, id, row, BOARD.right + 40, y));
     }
 
     // Начислить солнце и обновить счётчик
@@ -278,9 +359,83 @@ export class Game extends Scene
         this.refreshCards();
     }
 
+    // Зомби доел орех или дошёл до дома?
+    private endGame ()
+    {
+        if (this.gameOver) return;
+        this.gameOver = true;
+        this.scene.start('GameOver');
+    }
+
     update (_time: number, delta: number)
     {
+        if (this.gameOver) return;
+
+        // 1. Растения: подсолнухи дают солнце, горохострелы стреляют
+        this.plants.forEach((plant) => {
+            const hasZombieAhead = this.zombies.some(
+                (zombie) => zombie.row === plant.row && zombie.sprite.x > plant.sprite.x
+            );
+
+            plant.update(
+                delta,
+                hasZombieAhead,
+                () => this.spawnPea(plant),
+                () => this.giveSun(plant)
+            );
+        });
+
+        // 2. Зомби: идут или едят растение на пути
+        this.zombies.forEach((zombie) => {
+            // Ищем растение в своём ряду, до которого зомби уже дотянулся ртом
+            const target = this.plants.find((plant) => {
+                if (plant.row !== zombie.row || plant.isDead) return false;
+                const rightEdge = plant.sprite.x + plant.sprite.displayWidth * 0.35;
+                return zombie.biteX <= rightEdge;
+            });
+
+            const adapter = target
+                ? {
+                    x: target.sprite.x,
+                    width: target.sprite.displayWidth,
+                    takeDamage: (n: number) => target.takeDamage(n)
+                }
+                : null;
+
+            const reachedHouse = zombie.update(delta, adapter);
+
+            if (reachedHouse)
+            {
+                this.endGame();
+            }
+        });
+
+        // 3. Горошины: летят и бьют зомби
+        this.peas.forEach((pea) => {
+            pea.update(delta);
+
+            if (pea.isDead) return;
+
+            const hitZombie = this.zombies.find((zombie) => {
+                if (zombie.row !== pea.row || zombie.isDead) return false;
+                const half = zombie.sprite.displayWidth * 0.3;
+                return pea.sprite.x >= zombie.sprite.x - half && pea.sprite.x <= zombie.sprite.x + half;
+            });
+
+            if (hitZombie)
+            {
+                hitZombie.takeDamage(COMBAT.peaDamage);
+                pea.destroy();
+            }
+        });
+
+        // 4. Солнца
         this.suns.forEach((sun) => sun.update(delta));
+
+        // Убираем умерших и исчезнувших
         this.suns = this.suns.filter((sun) => !sun.isGone);
+        this.zombies = this.zombies.filter((zombie) => !zombie.isDead);
+        this.peas = this.peas.filter((pea) => !pea.isDead);
+        this.plants = this.plants.filter((plant) => !plant.isDead);
     }
 }

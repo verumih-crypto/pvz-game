@@ -1,4 +1,4 @@
-// Все числа игры в одном месте: газон, солнце, стоимость растений.
+// Все числа игры в одном месте: газон, солнце, растения, зомби.
 // Меняй здесь — игра поменяется сразу.
 
 // Границы газона на картинке двора (замерены по самому газону: 1200 × 519)
@@ -23,20 +23,20 @@ export const SUN = {
     value: 25,
     // Как часто падает солнце (миллисекунды)
     fallInterval: 8000,
-    // Сколько секунд солнце лежит, если по нему не щёлкнули
+    // Сколько миллисекунд солнце лежит, если по нему не щёлкнули
     lifeMs: 9000,
     // Скорость падения (пикселей в секунду)
     fallSpeed: 90
 } as const;
 
-// Растения: имя, картинка, цена и высота на газоне
+// Растения: имя, картинка, цена, запас здоровья и высота на газоне
 // Высота чуть больше клетки — так растение смотрится «как в PvZ»
 export type PlantId = 'sunflower' | 'peashooter' | 'wallnut';
 
-export const PLANTS: Record<PlantId, { name: string; texture: string; cost: number; height: number }> = {
-    sunflower: { name: 'Подсолнух', texture: 'sunflower', cost: 50, height: 74 },
-    peashooter: { name: 'Горохострел', texture: 'peashooter', cost: 100, height: 68 },
-    wallnut: { name: 'Стена-орех', texture: 'wallnut', cost: 50, height: 58 }
+export const PLANTS: Record<PlantId, { name: string; texture: string; cost: number; hp: number; height: number }> = {
+    sunflower: { name: 'Подсолнух', texture: 'sunflower', cost: 50, hp: 60, height: 74 },
+    peashooter: { name: 'Горохострел', texture: 'peashooter', cost: 100, hp: 60, height: 68 },
+    wallnut: { name: 'Стена-орех', texture: 'wallnut', cost: 50, hp: 320, height: 58 }
 };
 
 // Порядок карточек внизу экрана
@@ -49,6 +49,43 @@ export const CARD = {
     gap: 8,
     marginBottom: 8,
     marginLeft: 16
+} as const;
+
+// Бой: выстрелы, копание солнца, укусы зомби
+export const COMBAT = {
+    // Сколько времени проходит между выстрелами горохострела (мс)
+    fireInterval: 1500,
+    // Урон одного гороха
+    peaDamage: 20,
+    // Скорость гороха (пикселей в секунду)
+    peaSpeed: 330,
+    // Как часто подсолнух даёт солнце (мс)
+    sunInterval: 9000,
+    // Первое солнце подсолнуха приходит раньше
+    firstSunDelay: 5000,
+    // Урон одного укуса зомби
+    biteDamage: 15,
+    // Как часто зомби кусает (мс)
+    biteInterval: 700
+} as const;
+
+// Зомби: имя, картинка, здоровье, скорость (пикселей в секунду) и высота
+export type ZombieId = 'zombie' | 'zombie-cone' | 'zombie-bucket';
+
+export const ZOMBIES: Record<ZombieId, { name: string; texture: string; hp: number; speed: number; height: number }> = {
+    zombie: { name: 'Зомби', texture: 'zombie', hp: 100, speed: 14, height: 96 },
+    'zombie-cone': { name: 'Зомби в конусе', texture: 'zombie-cone', hp: 200, speed: 14, height: 96 },
+    'zombie-bucket': { name: 'Зомби в ведре', texture: 'zombie-bucket', hp: 350, speed: 12, height: 96 }
+};
+
+// Откуда и как часто выходят зомби (одна простая волна на один уровень)
+export const ZOMBIE_SPAWN = {
+    // Первый зомби выходит через это время (мс)
+    firstDelay: 9000,
+    // Дальше зомби выходят с таким промежутком (мс)
+    interval: 9000,
+    // Кто выходит по порядку (потом список повторяется)
+    order: ['zombie', 'zombie', 'zombie', 'zombie-cone', 'zombie', 'zombie', 'zombie-bucket'] as ZombieId[]
 } as const;
 
 // Центр клетки газона по её номеру (колонка и ряд считаются с нуля)

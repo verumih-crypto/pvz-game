@@ -12,13 +12,15 @@ export class Sun
     private landingY: number;
     private falling = true;
 
-    constructor (scene: Scene, x: number, landingY: number, onCollect: () => void)
+    // startY — откуда солнце начинает падать (с неба или от подсолнуха)
+    constructor (scene: Scene, x: number, landingY: number, onCollect: () => void, startY = -40)
     {
         this.scene = scene;
         this.landingY = landingY;
         this.onCollect = onCollect;
+        this.falling = startY < landingY;
 
-        this.sprite = scene.add.image(x, -40, 'sun')
+        this.sprite = scene.add.image(x, startY, 'sun')
             .setInteractive({ useHandCursor: true })
             .setDepth(50);
 
