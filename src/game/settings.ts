@@ -42,9 +42,9 @@ export const PLANTS: Record<PlantId, { name: string; texture: string; cost: numb
     potatomine: { name: 'Картошка-мина', texture: 'potato-mine', cost: 25, hp: 60, height: 54, recharge: 20000 },
     cabbage: { name: 'Капуста-катапульта', texture: 'cabbage', cost: 100, hp: 60, height: 70, recharge: 7500 },
     // Бесплатный салат: замораживает первого зомби рядом и исчезает
-    icelettuce: { name: 'Ледяной салат', texture: 'ice-lettuce', cost: 0, hp: 60, height: 54, recharge: 8000 },
+    icelettuce: { name: 'Ледяной салат', texture: 'ice-lettuce', cost: 0, hp: 60, height: 42, recharge: 8000 },
     // Боксёр-близнец бонк-чоя: в 2 раза дешевле (75) и в 2 раза слабее (удар 20, здоровье 150)
-    bopchoy: { name: 'Боп-чой', texture: 'bop-choy', cost: 75, hp: 150, height: 66, recharge: 5000 }
+    bopchoy: { name: 'Боп-чой', texture: 'bop-choy', cost: 75, hp: 150, height: 50, recharge: 5000 }
 };
 
 // Порядок карточек по умолчанию (полный список всех растений)
