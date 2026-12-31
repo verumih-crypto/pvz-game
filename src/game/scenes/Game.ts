@@ -302,6 +302,15 @@ export class Game extends Scene
         return !this.isWaterCell(col) || this.hasBridge(row);
     }
 
+    // Можно ли посадить это растение в эту клетку:
+    // вода без моста — нельзя, картошку-мину на мост — тоже нельзя
+    private canPlantAt (id: PlantId, col: number, row: number)
+    {
+        if (!this.isCellUsable(col, row)) return false;
+        if (id === 'potatomine' && this.isWaterCell(col) && this.hasBridge(row)) return false;
+        return true;
+    }
+
     // Ряды, в которых могут идти зомби: по воде без моста они не пройдут
     private zombieRows (): number[]
     {
@@ -373,6 +382,14 @@ export class Game extends Scene
 
         // Клетка уже занята — красная подсветка, растение туда не поставить
         if (this.occupied.has(`${cell.col},${cell.row}`))
+        {
+            this.highlight.setFillStyle(0xff4a3d, 0.35);
+            this.preview.setVisible(false);
+            return;
+        }
+
+        // Картошку-мину нельзя ставить на мост — красная подсветка
+        if (!this.canPlantAt(this.selectedPlant, cell.col, cell.row))
         {
             this.highlight.setFillStyle(0xff4a3d, 0.35);
             this.preview.setVisible(false);
@@ -525,8 +542,8 @@ export class Game extends Scene
         const cell = this.cellAt(x, y);
         if (!cell) return;
 
-        // По воде без моста сажать нельзя
-        if (!this.isCellUsable(cell.col, cell.row)) return;
+        // По воде без моста сажать нельзя, а мину — ещё и на мост
+        if (!this.canPlantAt(this.selectedPlant, cell.col, cell.row)) return;
 
         // В обучении на шагах с зомби сажать можно только в подсвеченный ряд
         if (this.isTutorial && this.tutorialRow !== null && cell.row !== this.tutorialRow) return;
