@@ -68,7 +68,7 @@ export const SUN = {
 
 // Растения: имя, картинка, цена, запас здоровья и высота на газоне
 // Высота чуть больше клетки — так растение смотрится «как в PvZ»
-export type PlantId = 'sunflower' | 'peashooter' | 'wallnut' | 'potatomine' | 'cabbage' | 'icelettuce' | 'bopchoy' | 'spikeweed' | 'springbean' | 'cherrypop' | 'chilibean';
+export type PlantId = 'sunflower' | 'peashooter' | 'wallnut' | 'potatomine' | 'cabbage' | 'icelettuce' | 'bopchoy' | 'spikeweed' | 'springbean' | 'cherrypop' | 'chilibean' | 'zaptail';
 
 export const PLANTS: Record<PlantId, { name: string; texture: string; cost: number; hp: number; height: number; recharge: number }> = {
     sunflower: { name: 'Подсолнух', texture: 'sunflower', cost: 50, hp: 60, height: 74, recharge: 5000 },
@@ -88,11 +88,14 @@ export const PLANTS: Record<PlantId, { name: string; texture: string; cost: numb
     cherrypop: { name: 'Вишня-хлопушка', texture: 'cherry-pop', cost: 75, hp: 60, height: 58, recharge: 25000 },
     // Чили-боб: одноразовый. Зомби его съедает, столбенеет, потом взрывается,
     // а облако газа оглушает зомби позади него в том же ряду
-    chilibean: { name: 'Чили-боб', texture: 'chili-bean', cost: 50, hp: 60, height: 54, recharge: 20000 }
+    chilibean: { name: 'Чили-боб', texture: 'chili-bean', cost: 50, hp: 60, height: 54, recharge: 20000 },
+    // Электрохвост: бьёт молнией зомби в своём или соседнем ряду, молния перескакивает
+    // ещё на одного рядом. Вдвое слабее и вдвое дешевле тростника-молнии (125 солнца, урон 10)
+    zaptail: { name: 'Электрохвост', texture: 'zaptail', cost: 60, hp: 60, height: 62, recharge: 5000 }
 };
 
 // Порядок карточек по умолчанию (полный список всех растений)
-export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean'];
+export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail'];
 
 // Сколько растений игрок может взять с собой на уровень (выбор растений с 7 уровня)
 export const PLANT_SLOTS = 6;
@@ -173,7 +176,13 @@ export const COMBAT = {
     // Чили-боб: сколько зомби столбенеет после того, как съел боб, прежде чем взорваться (мс)
     chiliStun: 1500,
     // Чили-боб: сколько газ оглушает зомби позади него в том же ряду (мс)
-    chiliGasStun: 7500
+    chiliGasStun: 7500,
+    // Электрохвост: как часто бьёт молнией (мс), урон одного разряда
+    // (вдвое меньше тростника-молнии: у того 10) и на каком расстоянии от первого
+    // зомби молния перескакивает на соседнего (пикселей)
+    zapInterval: 1500,
+    zapDamage: 5,
+    zapChainRange: 90
 } as const;
 
 // Зомби: имя, картинка, здоровье, скорость (пикселей в секунду) и высота

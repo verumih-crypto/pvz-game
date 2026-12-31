@@ -1,7 +1,7 @@
 // Простые звуки игры без файлов: браузер сам «пищит» через встроенный синтезатор.
 // Звук включается после первого щелчка по экрану (так требует браузер).
 
-type SoundName = 'plant' | 'shoot' | 'sun' | 'bite' | 'wave' | 'win' | 'lose' | 'explode' | 'splat' | 'dig' | 'pause' | 'freeze' | 'spring';
+type SoundName = 'plant' | 'shoot' | 'sun' | 'bite' | 'wave' | 'win' | 'lose' | 'explode' | 'splat' | 'dig' | 'pause' | 'freeze' | 'spring' | 'zap';
 
 let ctx: AudioContext | null = null;
 
@@ -159,6 +159,13 @@ export function playSound (name: SoundName)
             // Пружина: зомби подлетает вверх
             beep(240, 620, 0.18, 'sine', 0.24);
             beep(500, 180, 0.16, 'triangle', 0.18, 0.1);
+            break;
+
+        case 'zap':
+            // Разряд молнии: резкий высокий треск
+            beep(1700, 260, 0.1, 'sawtooth', 0.16);
+            beep(700, 1400, 0.12, 'square', 0.08, 0.06);
+            crunch(0.14);
             break;
     }
 }

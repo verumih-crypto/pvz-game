@@ -93,7 +93,7 @@ export class Game extends Scene
     private shovelBg!: Phaser.GameObjects.Rectangle;
 
     // Когда карточка снова будет готова к посадке (время игры, мс)
-    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0 };
+    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0 };
 
     // Что стоит на газоне и кто идёт
     private plants: Plant[] = [];
@@ -185,7 +185,7 @@ export class Game extends Scene
         this.gameOver = false;
         this.selectedPlant = null;
         this.shovelMode = false;
-        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0 };
+        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0 };
 
         // Фон уровня на весь экран (двор, Древний Египет или пиратские моря)
         // Картинка Египта большая (4048×1750), поэтому подгоняем её под размер экрана.
@@ -1023,6 +1023,106 @@ export class Game extends Scene
         playSound('explode');
     }
 
+    // Электрохвост: молния бьёт ближайшего зомби в своём или соседнем ряду,
+    // потом перескакивает ещё на одного зомби рядом. Урон вдвое слабее тростника-молнии.
+    private zapTail (plant: Plant)
+    {
+        // Первая цель — ближайший живой зомби справа в своём или соседнем ряду
+        let first: Zombie | null = null;
+        for (const zombie of this.zombies)
+        {
+            if (zombie.isDead) continue;
+            if (Math.abs(zombie.row - plant.row) > 1) continue;
+            if (zombie.sprite.x <= plant.sprite.x) continue;
+            if (!first || zombie.sprite.x < first.sprite.x) first = zombie;
+        }
+
+        if (!first) return;
+
+        const startX = plant.sprite.x;
+        const startY = plant.sprite.y - 18;
+        const hitX = first.sprite.x;
+        const hitY = first.sprite.y;
+
+        first.takeDamage(COMBAT.zapDamage);
+
+        // Молния перескакивает на одного зомби рядом с первым
+        let second: Zombie | null = null;
+        let bestDist: number = COMBAT.zapChainRange;
+        for (const zombie of this.zombies)
+        {
+            if (zombie === first || zombie.isDead) continue;
+            const dist = Math.hypot(zombie.sprite.x - hitX, zombie.sprite.y - hitY);
+            if (dist > bestDist) continue;
+            bestDist = dist;
+            second = zombie;
+        }
+        if (second) second.takeDamage(COMBAT.zapDamage);
+
+        // Рисуем молнию и вспышку
+        this.drawBolt(startX, startY, hitX, hitY, second ? { x: second.sprite.x, y: second.sprite.y } : null);
+
+        // Растение чуть вздрагивает от разряда
+        const baseX = plant.sprite.x;
+        this.tweens.add({
+            targets: plant.sprite,
+            x: baseX + 3,
+            duration: 60,
+            yoyo: true,
+            onComplete: () => plant.sprite.setX(baseX)
+        });
+
+        playSound('zap');
+    }
+
+    // Нарисовать молнию: ломаная линия с изломами, которая быстро тает.
+    // next — куда молния перескочила дальше (или null)
+    private drawBolt (x1: number, y1: number, x2: number, y2: number, next: { x: number; y: number } | null)
+    {
+        const points: { x: number; y: number }[] = [{ x: x1, y: y1 }];
+
+        const addJagged = (ax: number, ay: number, bx: number, by: number) => {
+            const steps = 4;
+            for (let i = 1; i <= steps; i++)
+            {
+                const t = i / steps;
+                const jitter = i === steps ? 0 : 9;
+                points.push({
+                    x: ax + (bx - ax) * t + (Math.random() - 0.5) * jitter * 2,
+                    y: ay + (by - ay) * t + (Math.random() - 0.5) * jitter * 2
+                });
+            }
+        };
+
+        addJagged(x1, y1, x2, y2);
+        if (next) addJagged(x2, y2, next.x, next.y);
+
+        const g = this.add.graphics().setDepth(52);
+
+        // Голубое свечение и жёлтая сердцевина
+        const strokeBolt = (width: number, color: number, alpha: number) => {
+            g.lineStyle(width, color, alpha);
+            g.beginPath();
+            g.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length; i++) g.lineTo(points[i].x, points[i].y);
+            g.strokePath();
+        };
+        strokeBolt(8, 0x9fe8ff, 0.4);
+        strokeBolt(3, 0xfff27a, 1);
+
+        const flash = this.add.circle(x2, y2, 12, 0xfff6a8, 0.85).setDepth(51);
+
+        this.tweens.add({
+            targets: [g, flash],
+            alpha: 0,
+            duration: 200,
+            onComplete: () => {
+                g.destroy();
+                flash.destroy();
+            }
+        });
+    }
+
     // Чили-боб: зомби, который его съел, сначала столбенеет на 1.5 с, потом взрывается.
     // Облако острого газа оглушает всех зомби позади него в том же ряду.
     private chiliBeanEaten (zombie: Zombie)
@@ -1644,6 +1744,13 @@ export class Game extends Scene
                             const dist = zombie.sprite.x - plant.sprite.x;
                             return dist >= -20 && dist <= COMBAT.springRange;
                         })
+                        : plant.id === 'zaptail'
+                            ? this.zombies.some((zombie) => {
+                                if (zombie.isDead) return false;
+                                // Бьёт в своём или соседнем ряду, только вперёд (вправо)
+                                if (Math.abs(zombie.row - plant.row) > 1) return false;
+                                return zombie.sprite.x > plant.sprite.x;
+                            })
                         : this.zombies.some(
                             (zombie) => zombie.row === plant.row && zombie.sprite.x > plant.sprite.x
                         );
@@ -1657,6 +1764,7 @@ export class Game extends Scene
                     else if (plant.id === 'spikeweed') this.spikeAttack(plant);
                     else if (plant.id === 'springbean') this.launchByBean(plant);
                     else if (plant.id === 'cherrypop') this.explodeCherryPop(plant);
+                    else if (plant.id === 'zaptail') this.zapTail(plant);
                     else this.spawnPea(plant);
                 },
                 () => this.giveSun(plant)
