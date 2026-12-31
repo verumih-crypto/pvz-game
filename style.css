@@ -1,0 +1,84 @@
+/* Стили страницы: страница занимает весь экран устройства, лишние жесты выключены */
+html,
+body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #0b1218;
+    color: rgba(255, 255, 255, 0.87);
+    overscroll-behavior: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+}
+
+#app {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    touch-action: none;
+}
+
+#game-container {
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+}
+
+#game-container canvas {
+    display: block;
+    touch-action: none;
+}
+
+/* Подсказка «поверни телефон»: показывается только на сенсорном экране в вертикальном положении */
+#rotate-hint {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    padding: 24px;
+    text-align: center;
+    background: #0e2a33;
+    color: #ffe95c;
+    font-family: Arial, sans-serif;
+    font-size: 22px;
+    line-height: 1.4;
+}
+
+#rotate-hint p {
+    margin: 0;
+}
+
+.rotate-phone {
+    width: 64px;
+    height: 100px;
+    border: 5px solid #ffe95c;
+    border-radius: 12px;
+    animation: rotate-phone 1.8s ease-in-out infinite;
+}
+
+@keyframes rotate-phone {
+    0%, 30% {
+        transform: rotate(0deg);
+    }
+    60%, 100% {
+        transform: rotate(90deg);
+    }
+}
+
+@media (orientation: portrait) and (hover: none) and (pointer: coarse) {
+    #rotate-hint {
+        display: flex;
+    }
+}
