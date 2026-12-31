@@ -1,5 +1,5 @@
 import { Scene, GameObjects } from 'phaser';
-import { COMBAT, PLANTS, PlantId } from '../settings';
+import { COMBAT, FROST_WIND, PLANTS, PlantId } from '../settings';
 import type { Zombie } from './Zombie';
 
 // Растение на газоне: само по себе растёт (подсолнух даёт солнце),
@@ -22,6 +22,14 @@ export class Plant
 
     // Пружинный боб: готов ли подбросить зомби (после запуска отдыхает)
     springReady = true;
+
+    // Заморозка холодным ветром (Ледяная пещера): стадия от 0 до FROST_WIND.stages.
+    // Полностью замёрзшее растение (3 стадии) ничего не делает.
+    freezeStage = 0;
+    // Сколько осталось до таяния одной стадии (мс)
+    private thawTimer = 0;
+    // Льдина поверх растения (видна, пока оно замёрзло)
+    private ice?: GameObjects.Rectangle;
 
     // Обычный размер растения на поле (к нему возвращаемся после анимаций)
     readonly baseScale: number;
@@ -81,6 +89,21 @@ export class Plant
     {
         if (this.dead) return;
 
+        // Лёд подтаивает, если ветра больше нет
+        if (this.freezeStage > 0)
+        {
+            this.thawTimer -= delta;
+            if (this.thawTimer <= 0)
+            {
+                this.freezeStage = Math.max(0, this.freezeStage - 1);
+                this.thawTimer = FROST_WIND.thawMs;
+                this.refreshFreezeView();
+            }
+        }
+
+        // Замёрзло насмерть — растение ничего не делает
+        if (this.freezeStage >= FROST_WIND.stages) return;
+
         if (this.id === 'wallnut' || this.id === 'icelettuce' || this.id === 'chilibean')
         {
             return;
@@ -107,7 +130,7 @@ export class Plant
 
                 this.springReady = true;
                 this.timer = 0;
-                this.sprite.clearTint();
+                this.refreshTint();
                 this.scene.tweens.add({
                     targets: this.sprite,
                     scaleY: this.baseScale,
@@ -130,7 +153,7 @@ export class Plant
             if (this.timer > 0) return;
 
             this.armed = true;
-            this.sprite.clearTint();
+            this.refreshTint();
             this.scene.tweens.add({
                 targets: this.sprite,
                 scaleY: this.sprite.scaleY * 1.12,
@@ -185,6 +208,64 @@ export class Plant
         });
     }
 
+    // Заморозить ещё на одну стадию (холодный ветер)
+    addFreeze ()
+    {
+        if (this.dead) return;
+
+        this.freezeStage = Math.min(FROST_WIND.stages, this.freezeStage + 1);
+        this.thawTimer = FROST_WIND.thawMs;
+        this.refreshFreezeView();
+    }
+
+    // Замёрзло ли растение полностью (тогда оно ничего не делает)
+    get isFrozen ()
+    {
+        return this.freezeStage >= FROST_WIND.stages;
+    }
+
+    // Показать лёд по стадии заморозки: синева и полупрозрачная льдина поверх
+    private refreshFreezeView ()
+    {
+        if (this.dead) return;
+
+        if (this.freezeStage <= 0)
+        {
+            if (this.ice)
+            {
+                this.ice.destroy();
+                this.ice = undefined;
+            }
+            this.refreshTint();
+            return;
+        }
+
+        if (!this.ice)
+        {
+            this.ice = this.scene.add.rectangle(this.sprite.x, this.sprite.y, 1, 1, 0x9fe3ff, 0.3)
+                .setDepth(this.sprite.depth + 0.5)
+                .setStrokeStyle(2, 0xffffff, 0.7);
+        }
+
+        this.ice.setPosition(this.sprite.x, this.sprite.y);
+        this.ice.setSize(this.sprite.displayWidth * 0.85, this.sprite.displayHeight * 0.85);
+        this.ice.setAlpha(0.12 + this.freezeStage * 0.1);
+        this.refreshTint();
+    }
+
+    // Вернуть цвет растения: серый у неготовой мины, синий при заморозке
+    private refreshTint ()
+    {
+        if (this.id === 'potatomine' && !this.armed)
+        {
+            this.sprite.setTint(this.freezeStage > 0 ? 0x9fd0e8 : 0x999999);
+        }
+        else if (this.freezeStage >= FROST_WIND.stages) this.sprite.setTint(0x7cc9ff);
+        else if (this.freezeStage === 2) this.sprite.setTint(0xa8e0ff);
+        else if (this.freezeStage === 1) this.sprite.setTint(0xcfeaff);
+        else this.sprite.clearTint();
+    }
+
     // Зомби укусил растение (byZombie — кто именно, если это укус зомби)
     takeDamage (amount: number, byZombie?: Zombie)
     {
@@ -196,14 +277,17 @@ export class Plant
         this.sprite.setTint(0xff8888);
         this.scene.time.delayedCall(90, () => {
             if (this.dead) return;
-            // У мины, которая ещё не готова, возвращаем серый цвет
-            if (this.id === 'potatomine' && !this.armed) this.sprite.setTint(0x999999);
-            else this.sprite.clearTint();
+            this.refreshTint();
         });
 
         if (this.hp <= 0)
         {
             this.dead = true;
+            if (this.ice)
+            {
+                this.ice.destroy();
+                this.ice = undefined;
+            }
             this.sprite.destroy();
             if (this.onEaten) this.onEaten(byZombie);
         }

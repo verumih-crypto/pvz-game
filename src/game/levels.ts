@@ -492,6 +492,138 @@ export const LEVELS: LevelDef[] = [
                 pauseBefore: 10000
             }
         ]
+    },
+    {
+        // Уровень 13: Ледяная пещера. Раз в 2 минуты по одному ряду дует холодный ветер
+        name: 'Ледяная пещера',
+        map: 'frost',
+        pickPlants: true,
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'spikeweed', 'cherrypop', 'chilibean', 'zaptail'],
+        waves: [
+            {
+                order: ['zombie', 'zombie'],
+                interval: 8500,
+                pauseBefore: 8000
+            },
+            {
+                order: ['zombie', 'zombie-cone', 'zombie'],
+                interval: 8000,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-cone', 'zombie', 'zombie-bucket', 'zombie-cone'],
+                interval: 7500,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie', 'zombie-cone'],
+                interval: 7000,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie'],
+                interval: 6500,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie', 'zombie-cone', 'zombie-bucket'],
+                interval: 6000,
+                pauseBefore: 11000
+            }
+        ]
+    },
+    {
+        // Уровень 14: ветер застаёт всё больше зомби — толпа растёт
+        name: 'Студёный ветер',
+        map: 'frost',
+        pickPlants: true,
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail'],
+        waves: [
+            {
+                order: ['zombie', 'zombie', 'zombie'],
+                interval: 8000,
+                pauseBefore: 8000
+            },
+            {
+                order: ['zombie-cone', 'zombie', 'zombie-cone'],
+                interval: 8000,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie', 'zombie-cone', 'zombie-bucket', 'zombie', 'zombie-cone'],
+                interval: 7500,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie', 'zombie-cone'],
+                interval: 7000,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie', 'zombie-cone'],
+                interval: 6500,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-bucket', 'zombie', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie'],
+                interval: 6000,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket'],
+                interval: 5500,
+                pauseBefore: 10500
+            }
+        ]
+    },
+    {
+        // Уровень 15: самое большое войско в Ледяной пещере
+        name: 'Вечная мерзлота',
+        map: 'frost',
+        pickPlants: true,
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail'],
+        waves: [
+            {
+                order: ['zombie', 'zombie-cone', 'zombie'],
+                interval: 8000,
+                pauseBefore: 8000
+            },
+            {
+                order: ['zombie-cone', 'zombie', 'zombie-bucket', 'zombie-cone'],
+                interval: 7000,
+                pauseBefore: 10000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie', 'zombie-cone'],
+                interval: 6500,
+                pauseBefore: 10000
+            },
+            {
+                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone'],
+                interval: 6000,
+                pauseBefore: 10000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie'],
+                interval: 5800,
+                pauseBefore: 10000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie'],
+                interval: 5500,
+                pauseBefore: 10000
+            },
+            {
+                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket'],
+                interval: 5200,
+                pauseBefore: 10000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone'],
+                interval: 5000,
+                pauseBefore: 10000
+            }
+        ]
     }
 ];
 

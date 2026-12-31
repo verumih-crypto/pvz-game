@@ -1,6 +1,6 @@
 import { Scene } from 'phaser';
 import {
-    BOARD, BOARDS, BoardRect, WATER, MAX_RAILS, CELL_W, CELL_H, SUN, CARD, SHOVEL, COMBAT, PLANTS, PLANT_SLOTS, PlantId,
+    BOARD, BOARDS, BoardRect, WATER, MAX_RAILS, CELL_W, CELL_H, SUN, CARD, SHOVEL, COMBAT, FROST_WIND, PLANTS, PLANT_SLOTS, PlantId,
     STAND, MOWER, ZOMBIES, ZombieId, cellCenter
 } from '../settings';
 import { LEVELS, LevelDef, TUTORIAL, unlockLevel } from '../levels';
@@ -27,6 +27,19 @@ type Minecart = {
     sprite: Phaser.GameObjects.Image;
     // Растение внутри вагонетки (или null)
     plant: Plant | null;
+};
+
+// Холодный ветер в Ледяной пещере: дует по одному ряду справа налево
+// и замораживает все растения на пути
+type ColdWind = {
+    // Ряд, по которому дует ветер
+    row: number;
+    // Где сейчас передний край ветра (он движется влево)
+    front: number;
+    // Растения, которые этот ветер уже заморозил
+    hit: Set<Plant>;
+    // Голубые полосы, которые летят по ряду
+    bands: Phaser.GameObjects.Rectangle[];
 };
 
 // Газонокосилка в ряду: стоит слева от газона, пока зомби не подойдёт вплотную,
@@ -121,6 +134,10 @@ export class Game extends Scene
     // Газонокосилки (по одной на каждый ряд)
     private mowers: Mower[] = [];
 
+    // Холодный ветер (только Ледяная пещера): текущий ветер и ряд для следующего
+    private wind: ColdWind | null = null;
+    private windNextRow = 0;
+
     // Номер текущей волны и сколько зомби в ней уже вышло
     private waveIndex = -1;
     private waveSpawned = 0;
@@ -194,6 +211,8 @@ export class Game extends Scene
         this.railCols = [];
         this.carts = [];
         this.mowers = [];
+        this.wind = null;
+        this.windNextRow = 0;
         this.waveIndex = -1;
         this.waveSpawned = 0;
         this.allSpawned = false;
@@ -209,7 +228,9 @@ export class Game extends Scene
             ? 'pirate-bg'
             : this.level.map === 'wildwest' && this.textures.exists('wild-west-bg')
                 ? 'wild-west-bg'
-                : this.level.map;
+                : this.level.map === 'frost' && this.textures.exists('frost-bg')
+                    ? 'frost-bg'
+                    : this.level.map;
         this.add.image(this.scale.width / 2, this.scale.height / 2, backgroundKey)
             .setDisplaySize(this.scale.width, this.scale.height);
 
@@ -250,6 +271,16 @@ export class Game extends Scene
 
             // Волны зомби идут по очереди, пока не кончатся все
             this.scheduleWave(0);
+
+            // В Ледяной пещере каждые 2 минуты по одному ряду дует холодный ветер
+            if (this.level.map === 'frost')
+            {
+                this.time.addEvent({
+                    delay: FROST_WIND.interval,
+                    loop: true,
+                    callback: () => this.startColdWind()
+                });
+            }
         }
 
         // Убираем всё с поля при выходе с экрана
@@ -961,11 +992,55 @@ export class Game extends Scene
         if (this.isTutorial) this.onTutorialPlanted(id, row);
     }
 
+    // Холодный ветер: дует по одному ряду справа налево и замораживает растения
+    private startColdWind ()
+    {
+        if (this.level.map !== 'frost' || this.gameOver) return;
+
+        // Ряд выбираем по кругу, чтобы ветер задевал все рядки
+        const row = this.windNextRow % this.board.rows;
+        this.windNextRow = (row + 1) % this.board.rows;
+
+        const y = this.board.top + (row + 0.5) * this.cellH;
+        const x = this.board.right + 80;
+
+        // Две полупрозрачные ледяные полосы, которые летят по ряду
+        const band = this.add.rectangle(x, y, 130, this.cellH * 0.9, 0xbfefff, 0.5).setDepth(46);
+        const band2 = this.add.rectangle(x, y, 60, this.cellH * 0.5, 0xffffff, 0.5).setDepth(47);
+
+        this.wind = { row, front: x, hit: new Set(), bands: [band, band2] };
+        playSound('freeze');
+    }
+
+    // Каждый кадр: ветер летит влево и морозит растения, мимо которых проходит
+    private updateColdWind (delta: number)
+    {
+        if (!this.wind) return;
+
+        const wind = this.wind;
+        wind.front -= (FROST_WIND.speed * delta) / 1000;
+        wind.bands.forEach((band) => { band.x = wind.front; });
+
+        this.plants.forEach((plant) => {
+            if (plant.isDead || plant.row !== wind.row || wind.hit.has(plant)) return;
+            if (plant.sprite.x < wind.front) return;
+            wind.hit.add(plant);
+            plant.addFreeze();
+        });
+
+        // Ветер улетел за левый край — убираем полосы
+        if (wind.front < this.board.left - 90)
+        {
+            wind.bands.forEach((band) => band.destroy());
+            this.wind = null;
+        }
+    }
+
     // Картошка-мина: если готовый зомби подошёл близко — взрыв
     private checkMines ()
     {
         this.plants.forEach((mine) => {
-            if (mine.id !== 'potatomine' || !mine.armed || mine.isDead) return;
+            if (mine.id !== 'potatomine' || !mine.armed || mine.isDead || mine.isFrozen) return;
 
             const trigger = this.zombies.some((zombie) => {
                 if (zombie.isDead || zombie.row !== mine.row) return false;
@@ -1008,7 +1083,7 @@ export class Game extends Scene
     private checkIceLettuce ()
     {
         this.plants.forEach((lettuce) => {
-            if (lettuce.id !== 'icelettuce' || lettuce.isDead) return;
+            if (lettuce.id !== 'icelettuce' || lettuce.isDead || lettuce.isFrozen) return;
 
             // Ищем ближайшего живого зомби своего ряда, который ещё не прошёл салат
             let goal: Zombie | null = null;
@@ -1887,6 +1962,9 @@ export class Game extends Scene
 
         // 1г. Газонокосилки: срабатывают, когда зомби дошёл до левого края
         this.updateMowers(delta);
+
+        // 1д. Холодный ветер в Ледяной пещере
+        this.updateColdWind(delta);
 
         // 2. Зомби: идут или едят растение на пути
         this.zombies.forEach((zombie) => {
