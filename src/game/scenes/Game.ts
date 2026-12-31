@@ -1,7 +1,7 @@
 import { Scene } from 'phaser';
 import {
     BOARD, BOARDS, BoardRect, WATER, MAX_RAILS, CELL_W, CELL_H, SUN, CARD, SHOVEL, COMBAT, PLANTS, PLANT_SLOTS, PlantId,
-    STAND, ZOMBIES, ZombieId, cellCenter
+    STAND, MOWER, ZOMBIES, ZombieId, cellCenter
 } from '../settings';
 import { LEVELS, LevelDef, TUTORIAL, unlockLevel } from '../levels';
 import { DIFFICULTIES, DifficultyDef, getDifficulty } from '../difficulty';
@@ -27,6 +27,17 @@ type Minecart = {
     sprite: Phaser.GameObjects.Image;
     // Растение внутри вагонетки (или null)
     plant: Plant | null;
+};
+
+// Газонокосилка в ряду: стоит слева от газона, пока зомби не подойдёт вплотную,
+// потом едет вправо и сносит всех зомби в ряду. Работает один раз за бой.
+type Mower = {
+    row: number;
+    sprite: Phaser.GameObjects.Image;
+    // Поехала ли уже
+    running: boolean;
+    // Уехала за край и исчезла
+    gone: boolean;
 };
 
 // Одна карточка растения внизу экрана
@@ -107,6 +118,9 @@ export class Game extends Scene
     private railCols: number[] = [];
     private carts: Minecart[] = [];
 
+    // Газонокосилки (по одной на каждый ряд)
+    private mowers: Mower[] = [];
+
     // Номер текущей волны и сколько зомби в ней уже вышло
     private waveIndex = -1;
     private waveSpawned = 0;
@@ -179,6 +193,7 @@ export class Game extends Scene
         this.occupied.clear();
         this.railCols = [];
         this.carts = [];
+        this.mowers = [];
         this.waveIndex = -1;
         this.waveSpawned = 0;
         this.allSpawned = false;
@@ -202,6 +217,7 @@ export class Game extends Scene
         this.drawRails();
         this.createCarts();
         this.drawGrid();
+        this.createMowers();
         this.createHighlight();
         this.createSunCounter();
         this.createPlantCards();
@@ -339,6 +355,76 @@ export class Game extends Scene
                 g.fillStyle(0xb9c0c8, 1);
                 g.fillRect(x - 1, top, 2, bottom - top);
             });
+        });
+    }
+
+    // Газонокосилки: по одной слева от каждого ряда, чуть левее газона
+    private createMowers ()
+    {
+        this.mowers = [];
+
+        for (let row = 0; row < this.board.rows; row++)
+        {
+            const x = this.board.left - MOWER.offsetX;
+            const sprite = this.add.image(x, this.standY(row, MOWER.height), 'lawn-mower')
+                .setDepth(40 + row);
+
+            // Подгоняем размер: высота — MOWER.height
+            sprite.setScale(MOWER.height / sprite.height);
+
+            this.mowers.push({ row, sprite, running: false, gone: false });
+        }
+    }
+
+    // Газонокосилки: если зомби дошёл до левого края — косилка едет вправо
+    // и сносит всех зомби в своём ряду. Потом исчезает до конца боя.
+    private updateMowers (delta: number)
+    {
+        const triggerX = this.board.left - MOWER.trigger;
+        const endX = this.board.right + 80;
+
+        this.mowers.forEach((mower) => {
+            if (mower.gone) return;
+
+            // Ещё стоит на месте: проверяем, не подошёл ли зомби в её ряду
+            if (!mower.running)
+            {
+                const danger = this.zombies.some((zombie) =>
+                    !zombie.isDead && zombie.row === mower.row && zombie.sprite.x <= triggerX
+                );
+                if (!danger) return;
+
+                // Поехали!
+                mower.running = true;
+                playSound('mower');
+
+                // Мелко трясётся от мотора, пока едет
+                this.tweens.add({
+                    targets: mower.sprite,
+                    y: mower.sprite.y - 2,
+                    duration: 70,
+                    yoyo: true,
+                    repeat: -1
+                });
+            }
+
+            // Едет вправо
+            mower.sprite.x += (MOWER.speed * delta) / 1000;
+
+            // Давит всех зомби в своём ряду, до кого дотянулась
+            const frontX = mower.sprite.x + mower.sprite.displayWidth * MOWER.halfWidth;
+            this.zombies.forEach((zombie) => {
+                if (zombie.isDead || zombie.row !== mower.row) return;
+                if (zombie.sprite.x <= frontX) zombie.takeDamage(MOWER.damage);
+            });
+
+            // Уехала за край поля — исчезает
+            if (mower.sprite.x >= endX)
+            {
+                this.tweens.killTweensOf(mower.sprite);
+                mower.sprite.destroy();
+                mower.gone = true;
+            }
         });
     }
 
@@ -1785,6 +1871,9 @@ export class Game extends Scene
 
         // 1в. Ледяной салат: замораживает зомби рядом
         this.checkIceLettuce();
+
+        // 1г. Газонокосилки: срабатывают, когда зомби дошёл до левого края
+        this.updateMowers(delta);
 
         // 2. Зомби: идут или едят растение на пути
         this.zombies.forEach((zombie) => {

@@ -55,6 +55,7 @@ export class Preloader extends Scene
 
         // Лопата для выкапывания растений
         this.load.image('shovel', 'shovel.png');
+        this.load.image('lawn-mower', 'lawn-mower.png');
 
         // Зомби (пока просто загружены, в бой пойдут позже)
         this.load.image('zombie', 'zombie.png');

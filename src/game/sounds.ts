@@ -1,7 +1,7 @@
 // Простые звуки игры без файлов: браузер сам «пищит» через встроенный синтезатор.
 // Звук включается после первого щелчка по экрану (так требует браузер).
 
-type SoundName = 'plant' | 'shoot' | 'sun' | 'bite' | 'wave' | 'win' | 'lose' | 'explode' | 'splat' | 'dig' | 'pause' | 'freeze' | 'spring' | 'zap';
+type SoundName = 'plant' | 'shoot' | 'sun' | 'bite' | 'wave' | 'win' | 'lose' | 'explode' | 'splat' | 'dig' | 'pause' | 'freeze' | 'spring' | 'zap' | 'mower';
 
 let ctx: AudioContext | null = null;
 
@@ -166,6 +166,13 @@ export function playSound (name: SoundName)
             beep(1700, 260, 0.1, 'sawtooth', 0.16);
             beep(700, 1400, 0.12, 'square', 0.08, 0.06);
             crunch(0.14);
+            break;
+
+        case 'mower':
+            // Газонокосилка: тарахтит мотор
+            beep(90, 160, 0.5, 'sawtooth', 0.22);
+            beep(140, 110, 0.5, 'square', 0.1, 0.15);
+            crunch(0.3);
             break;
     }
 }
