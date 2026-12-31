@@ -1,5 +1,6 @@
 import { Scene, GameObjects } from 'phaser';
 import { COMBAT, PLANTS, PlantId } from '../settings';
+import type { Zombie } from './Zombie';
 
 // Растение на газоне: само по себе растёт (подсолнух даёт солнце),
 // стреляет по зомби (горохострел) и получает укусы (орех).
@@ -29,8 +30,9 @@ export class Plant
     private timer: number;
     private dead = false;
 
-    // Вызывается, когда растение съели — игра убирает его с клетки
-    onEaten?: () => void;
+    // Вызывается, когда растение съели — игра убирает его с клетки.
+    // byZombie — тот зомби, который его доел (нужен чили-бобу)
+    onEaten?: (byZombie?: Zombie) => void;
 
     // mineArmMs — сколько ждать взрыва мине (в обучении это время короче)
     constructor (scene: Scene, id: PlantId, col: number, row: number, x: number, y: number, mineArmMs: number = COMBAT.mineArmTime)
@@ -54,9 +56,9 @@ export class Plant
                         ? COMBAT.bopInterval
                         : id === 'spikeweed' ? COMBAT.spikeweedInterval : COMBAT.fireInterval;
 
-        // Ледяной салат сам ничего не делает: его проверяет бой (checkIceLettuce).
-        // Пружинный боб готов сразу
-        if (id === 'icelettuce' || id === 'springbean') this.timer = 0;
+        // Ледяной салат, чили-боб и пружинный боб сами ничего не делают по таймеру:
+        // их проверяет бой (checkIceLettuce и т.д.). Пружинный боб готов сразу
+        if (id === 'icelettuce' || id === 'springbean' || id === 'chilibean') this.timer = 0;
 
         // Вишня-хлопушка: сначала горит фитиль
         if (id === 'cherrypop') this.timer = COMBAT.cherryPopFuse;
@@ -77,7 +79,7 @@ export class Plant
     {
         if (this.dead) return;
 
-        if (this.id === 'wallnut' || this.id === 'icelettuce')
+        if (this.id === 'wallnut' || this.id === 'icelettuce' || this.id === 'chilibean')
         {
             return;
         }
@@ -179,8 +181,8 @@ export class Plant
         });
     }
 
-    // Зомби укусил растение
-    takeDamage (amount: number)
+    // Зомби укусил растение (byZombie — кто именно, если это укус зомби)
+    takeDamage (amount: number, byZombie?: Zombie)
     {
         if (this.dead) return;
 
@@ -199,7 +201,7 @@ export class Plant
         {
             this.dead = true;
             this.sprite.destroy();
-            if (this.onEaten) this.onEaten();
+            if (this.onEaten) this.onEaten(byZombie);
         }
     }
 

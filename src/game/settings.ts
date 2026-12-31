@@ -68,7 +68,7 @@ export const SUN = {
 
 // Растения: имя, картинка, цена, запас здоровья и высота на газоне
 // Высота чуть больше клетки — так растение смотрится «как в PvZ»
-export type PlantId = 'sunflower' | 'peashooter' | 'wallnut' | 'potatomine' | 'cabbage' | 'icelettuce' | 'bopchoy' | 'spikeweed' | 'springbean' | 'cherrypop';
+export type PlantId = 'sunflower' | 'peashooter' | 'wallnut' | 'potatomine' | 'cabbage' | 'icelettuce' | 'bopchoy' | 'spikeweed' | 'springbean' | 'cherrypop' | 'chilibean';
 
 export const PLANTS: Record<PlantId, { name: string; texture: string; cost: number; hp: number; height: number; recharge: number }> = {
     sunflower: { name: 'Подсолнух', texture: 'sunflower', cost: 50, hp: 60, height: 74, recharge: 5000 },
@@ -85,11 +85,14 @@ export const PLANTS: Record<PlantId, { name: string; texture: string; cost: numb
     // Пружинный боб: подбрасывает одного зомби рядом и после этого отдыхает
     springbean: { name: 'Пружинный боб', texture: 'spring-bean', cost: 50, hp: 60, height: 62, recharge: 8000 },
     // Вишня-хлопушка: в 2 раза дешевле и слабее вишнёвой бомбы — взрывается по площади 3×3
-    cherrypop: { name: 'Вишня-хлопушка', texture: 'cherry-pop', cost: 75, hp: 60, height: 58, recharge: 25000 }
+    cherrypop: { name: 'Вишня-хлопушка', texture: 'cherry-pop', cost: 75, hp: 60, height: 58, recharge: 25000 },
+    // Чили-боб: одноразовый. Зомби его съедает, столбенеет, потом взрывается,
+    // а облако газа оглушает зомби позади него в том же ряду
+    chilibean: { name: 'Чили-боб', texture: 'chili-bean', cost: 50, hp: 60, height: 54, recharge: 20000 }
 };
 
 // Порядок карточек по умолчанию (полный список всех растений)
-export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop'];
+export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean'];
 
 // Сколько растений игрок может взять с собой на уровень (выбор растений с 7 уровня)
 export const PLANT_SLOTS = 6;
@@ -166,7 +169,11 @@ export const COMBAT = {
     // Сколько урона наносит взрыв вишни-хлопушки
     cherryPopDamage: 900,
     // Сколько горит фитиль перед взрывом (мс)
-    cherryPopFuse: 1000
+    cherryPopFuse: 1000,
+    // Чили-боб: сколько зомби столбенеет после того, как съел боб, прежде чем взорваться (мс)
+    chiliStun: 1500,
+    // Чили-боб: сколько газ оглушает зомби позади него в том же ряду (мс)
+    chiliGasStun: 7500
 } as const;
 
 // Зомби: имя, картинка, здоровье, скорость (пикселей в секунду) и высота

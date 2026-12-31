@@ -93,7 +93,7 @@ export class Game extends Scene
     private shovelBg!: Phaser.GameObjects.Rectangle;
 
     // Когда карточка снова будет готова к посадке (время игры, мс)
-    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0 };
+    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0 };
 
     // Что стоит на газоне и кто идёт
     private plants: Plant[] = [];
@@ -185,7 +185,7 @@ export class Game extends Scene
         this.gameOver = false;
         this.selectedPlant = null;
         this.shovelMode = false;
-        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0 };
+        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0 };
 
         // Фон уровня на весь экран (двор, Древний Египет или пиратские моря)
         // Картинка Египта большая (4048×1750), поэтому подгоняем её под размер экрана.
@@ -814,11 +814,14 @@ export class Game extends Scene
 
         // Когда растение съели — освобождаем клетку
         // (ряд берём у самого растения: оно могло уехать в вагонетке)
-        plant.onEaten = () => {
+        plant.onEaten = (byZombie) => {
             this.occupied.delete(`${plant.col},${plant.row}`);
             this.plants = this.plants.filter((p) => p !== plant);
             const cart = this.carts.find((c) => c.plant === plant);
             if (cart) cart.plant = null;
+
+            // Чили-боб: зомби, который его доел, столбенеет и взрывается
+            if (id === 'chilibean' && byZombie && !byZombie.isDead) this.chiliBeanEaten(byZombie);
         };
 
         // Если клетка на вагонетке — кладём растение в вагонетку:
@@ -1018,6 +1021,61 @@ export class Game extends Scene
         });
 
         playSound('explode');
+    }
+
+    // Чили-боб: зомби, который его съел, сначала столбенеет на 1.5 с, потом взрывается.
+    // Облако острого газа оглушает всех зомби позади него в том же ряду.
+    private chiliBeanEaten (zombie: Zombie)
+    {
+        zombie.stun(COMBAT.chiliStun, 0xffb36b);
+
+        this.time.delayedCall(COMBAT.chiliStun, () => {
+            if (this.gameOver || zombie.isDead) return;
+
+            const x = zombie.sprite.x;
+            const y = zombie.sprite.y;
+            const row = zombie.row;
+
+            // Газ: зомби, которые идут позади (правее), оглушены
+            this.zombies.forEach((other) => {
+                if (other === zombie || other.isDead || other.row !== row) return;
+                if (other.sprite.x < x - 4) return;
+                other.stun(COMBAT.chiliGasStun, 0xa8d8a0);
+            });
+
+            // Зомби-едок взрывается
+            zombie.takeDamage(9999);
+
+            // Оранжевая вспышка и облако газа
+            const flash = this.add.circle(x, y, 22, 0xffb347, 0.95).setDepth(45);
+            const fire = this.add.circle(x, y, 15, 0xff5a1a, 0.9).setDepth(44);
+            const gas = this.add.circle(x + 18, y, 26, 0xb4e08c, 0.4).setDepth(43);
+
+            this.tweens.add({
+                targets: flash,
+                scale: 3.6,
+                alpha: 0,
+                duration: 320,
+                onComplete: () => flash.destroy()
+            });
+            this.tweens.add({
+                targets: fire,
+                scale: 4.4,
+                alpha: 0,
+                duration: 400,
+                onComplete: () => fire.destroy()
+            });
+            this.tweens.add({
+                targets: gas,
+                scale: 4,
+                alpha: 0,
+                x: x + 90,
+                duration: 700,
+                onComplete: () => gas.destroy()
+            });
+
+            playSound('explode');
+        });
     }
 
     // Взрыв мины: гибнут зомби рядом, мина исчезает, вспышка и звук
@@ -1627,7 +1685,7 @@ export class Game extends Scene
                 ? {
                     x: target.sprite.x,
                     width: target.sprite.displayWidth,
-                    takeDamage: (n: number) => target.takeDamage(n)
+                    takeDamage: (n: number) => target.takeDamage(n, zombie)
                 }
                 : null;
 

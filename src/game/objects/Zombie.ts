@@ -14,8 +14,9 @@ export class Zombie
     private scene: Scene;
     private biteTimer = 0;
     private dying = false;
-    // Сколько миллисекунд зомби ещё стоит замороженным
+    // Сколько миллисекунд зомби ещё стоит оглушённым и какого цвета вспышка
     private frozenMs = 0;
+    private frozenTint = 0x99ddff;
     // Где левый край поля: дойдя туда, зомби выигрывает
     private houseX: number;
     // Летающий зомби (на чайке): пока летит — не ест растения и перелетает воду
@@ -114,10 +115,18 @@ export class Zombie
     // Заморозить зомби: он стоит на месте и не кусается, пока не растает
     freeze (ms: number)
     {
+        this.stun(ms, 0x99ddff);
+    }
+
+    // Оглушить зомби на ms миллисекунд: он стоит столбом и не кусается.
+    // tint — цвет, в который окрашивается зомби (лёд — голубой, чили-боб — оранжевый)
+    stun (ms: number, tint: number = 0x99ddff)
+    {
         if (this.dying) return;
 
         this.frozenMs = Math.max(this.frozenMs, ms);
-        this.sprite.setTint(0x99ddff);
+        this.frozenTint = tint;
+        this.sprite.setTint(tint);
     }
 
     get isFrozen ()
@@ -206,7 +215,7 @@ export class Zombie
         this.scene.time.delayedCall(80, () => {
             if (this.dying) return;
             // Замороженный зомби после вспышки снова становится голубым
-            if (this.frozenMs > 0) this.sprite.setTint(0x99ddff);
+            if (this.frozenMs > 0) this.sprite.setTint(this.frozenTint);
             else this.sprite.clearTint();
         });
 

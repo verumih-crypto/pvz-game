@@ -364,7 +364,7 @@ export const LEVELS: LevelDef[] = [
         map: 'wildwest',
         pickPlants: true,
         rails: [2],
-        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'spikeweed', 'springbean'],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'spikeweed', 'springbean', 'chilibean'],
         waves: [
             {
                 order: ['zombie', 'zombie'],
@@ -404,7 +404,7 @@ export const LEVELS: LevelDef[] = [
         map: 'wildwest',
         pickPlants: true,
         rails: [2, 6],
-        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'cherrypop'],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'cherrypop', 'chilibean'],
         waves: [
             {
                 order: ['zombie', 'zombie', 'zombie'],
@@ -449,7 +449,7 @@ export const LEVELS: LevelDef[] = [
         map: 'wildwest',
         pickPlants: true,
         rails: [1, 6],
-        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop'],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean'],
         waves: [
             {
                 order: ['zombie', 'zombie-cone', 'zombie'],
