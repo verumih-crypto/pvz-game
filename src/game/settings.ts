@@ -61,7 +61,7 @@ export const SUN = {
 
 // Растения: имя, картинка, цена, запас здоровья и высота на газоне
 // Высота чуть больше клетки — так растение смотрится «как в PvZ»
-export type PlantId = 'sunflower' | 'peashooter' | 'wallnut' | 'potatomine' | 'cabbage' | 'icelettuce' | 'bopchoy' | 'spikeweed' | 'springbean';
+export type PlantId = 'sunflower' | 'peashooter' | 'wallnut' | 'potatomine' | 'cabbage' | 'icelettuce' | 'bopchoy' | 'spikeweed' | 'springbean' | 'cherrypop';
 
 export const PLANTS: Record<PlantId, { name: string; texture: string; cost: number; hp: number; height: number; recharge: number }> = {
     sunflower: { name: 'Подсолнух', texture: 'sunflower', cost: 50, hp: 60, height: 74, recharge: 5000 },
@@ -76,11 +76,13 @@ export const PLANTS: Record<PlantId, { name: string; texture: string; cost: numb
     // Колючка: лежит на земле, зомби её не едят, но она ранит всех, кто идёт по её клетке
     spikeweed: { name: 'Колючка', texture: 'spikeweed', cost: 100, hp: 100, height: 38, recharge: 7500 },
     // Пружинный боб: подбрасывает одного зомби рядом и после этого отдыхает
-    springbean: { name: 'Пружинный боб', texture: 'spring-bean', cost: 50, hp: 60, height: 62, recharge: 8000 }
+    springbean: { name: 'Пружинный боб', texture: 'spring-bean', cost: 50, hp: 60, height: 62, recharge: 8000 },
+    // Вишня-хлопушка: в 2 раза дешевле и слабее вишнёвой бомбы — взрывается по площади 3×3
+    cherrypop: { name: 'Вишня-хлопушка', texture: 'cherry-pop', cost: 75, hp: 60, height: 58, recharge: 25000 }
 };
 
 // Порядок карточек по умолчанию (полный список всех растений)
-export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean'];
+export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop'];
 
 // Сколько растений игрок может взять с собой на уровень (выбор растений с 7 уровня)
 export const PLANT_SLOTS = 6;
@@ -150,7 +152,14 @@ export const COMBAT = {
     spikeweedRange: 30,
     // Пружинный боб: на каком расстоянии впереди подбрасывает зомби и сколько потом отдыхает (мс)
     springRange: 58,
-    springRecharge: 8000
+    springRecharge: 8000,
+    // Вишнёвая бомба (образец для сравнения): 150 солнца, 1800 урона по площади 3×3.
+    // Вишня-хлопушка в 2 раза дешевле (75) и в 2 раза слабее (900), зато быстрее готова снова.
+    cherryBombDamage: 1800,
+    // Сколько урона наносит взрыв вишни-хлопушки
+    cherryPopDamage: 900,
+    // Сколько горит фитиль перед взрывом (мс)
+    cherryPopFuse: 1000
 } as const;
 
 // Зомби: имя, картинка, здоровье, скорость (пикселей в секунду) и высота

@@ -78,7 +78,7 @@ export class Game extends Scene
     private shovelBg!: Phaser.GameObjects.Rectangle;
 
     // Когда карточка снова будет готова к посадке (время игры, мс)
-    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0 };
+    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0 };
 
     // Что стоит на газоне и кто идёт
     private plants: Plant[] = [];
@@ -164,7 +164,7 @@ export class Game extends Scene
         this.gameOver = false;
         this.selectedPlant = null;
         this.shovelMode = false;
-        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0 };
+        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0 };
 
         // Фон уровня на весь экран (двор, Древний Египет или пиратские моря)
         // Картинка Египта большая (4048×1750), поэтому подгоняем её под размер экрана.
@@ -791,6 +791,56 @@ export class Game extends Scene
         playSound('spring');
     }
 
+    // Вишня-хлопушка: взрыв по площади 3×3 клетки вокруг себя.
+    // Урон вдвое меньше вишнёвой бомбы (900 вместо 1800).
+    private explodeCherryPop (plant: Plant)
+    {
+        const x = plant.sprite.x;
+        const y = plant.sprite.y;
+        // Половина ширины взрыва — полторы клетки (три клетки в ряд)
+        const rangeX = this.cellW * 1.5;
+
+        this.zombies.forEach((zombie) => {
+            if (zombie.isDead) return;
+            if (Math.abs(zombie.row - plant.row) > 1) return;
+            if (Math.abs(zombie.sprite.x - x) > rangeX) return;
+            zombie.takeDamage(COMBAT.cherryPopDamage);
+        });
+
+        // Вишня исчезает и освобождает клетку
+        plant.takeDamage(9999);
+
+        // Большая вспышка: жёлтый круг, красное пламя и серый дым
+        const flash = this.add.circle(x, y, 34, 0xffe066, 0.95).setDepth(45);
+        const fire = this.add.circle(x, y, 26, 0xff5a1a, 0.9).setDepth(44);
+        const smoke = this.add.circle(x, y, 20, 0x333333, 0.45).setDepth(43);
+
+        this.tweens.add({
+            targets: flash,
+            scale: 5.2,
+            alpha: 0,
+            duration: 380,
+            onComplete: () => flash.destroy()
+        });
+        this.tweens.add({
+            targets: fire,
+            scale: 6.2,
+            alpha: 0,
+            duration: 460,
+            onComplete: () => fire.destroy()
+        });
+        this.tweens.add({
+            targets: smoke,
+            scale: 4,
+            alpha: 0,
+            y: y - 30,
+            duration: 620,
+            onComplete: () => smoke.destroy()
+        });
+
+        playSound('explode');
+    }
+
     // Взрыв мины: гибнут зомби рядом, мина исчезает, вспышка и звук
     private explodeMine (mine: Plant)
     {
@@ -1363,6 +1413,7 @@ export class Game extends Scene
                     else if (plant.id === 'bopchoy') this.punchBopChoy(plant);
                     else if (plant.id === 'spikeweed') this.spikeAttack(plant);
                     else if (plant.id === 'springbean') this.launchByBean(plant);
+                    else if (plant.id === 'cherrypop') this.explodeCherryPop(plant);
                     else this.spawnPea(plant);
                 },
                 () => this.giveSun(plant)

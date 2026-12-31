@@ -241,7 +241,7 @@ export const LEVELS: LevelDef[] = [
         map: 'pirate',
         pickPlants: true,
         bridges: [2],
-        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'spikeweed', 'springbean'],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'spikeweed', 'springbean', 'cherrypop'],
         waves: [
             {
                 order: ['zombie', 'zombie'],
@@ -276,7 +276,7 @@ export const LEVELS: LevelDef[] = [
         map: 'pirate',
         pickPlants: true,
         bridges: [1, 3],
-        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'spikeweed', 'springbean'],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'spikeweed', 'springbean', 'cherrypop'],
         waves: [
             {
                 order: ['zombie', 'zombie', 'zombie'],
@@ -316,7 +316,7 @@ export const LEVELS: LevelDef[] = [
         map: 'pirate',
         pickPlants: true,
         bridges: [0, 2, 4],
-        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean'],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop'],
         waves: [
             {
                 order: ['zombie', 'zombie-cone', 'zombie'],

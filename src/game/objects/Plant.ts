@@ -54,6 +54,9 @@ export class Plant
         // Пружинный боб готов сразу
         if (id === 'icelettuce' || id === 'springbean') this.timer = 0;
 
+        // Вишня-хлопушка: сначала горит фитиль
+        if (id === 'cherrypop') this.timer = COMBAT.cherryPopFuse;
+
         this.sprite = scene.add.image(x, y, def.texture).setDepth(25 + row);
         this.baseScale = def.height / this.sprite.height;
         this.sprite.setScale(this.baseScale);
@@ -72,6 +75,17 @@ export class Plant
 
         if (this.id === 'wallnut' || this.id === 'icelettuce')
         {
+            return;
+        }
+
+        // Вишня-хлопушка: горит фитиль, потом взрывается (один раз)
+        if (this.id === 'cherrypop')
+        {
+            this.timer -= delta;
+            if (this.timer > 0) return;
+
+            this.timer = Number.MAX_SAFE_INTEGER;
+            shoot();
             return;
         }
 

@@ -48,6 +48,7 @@ export class Preloader extends Scene
         this.load.image('bop-choy', 'bop-choy.png');
         this.load.image('spikeweed', 'spikeweed.png');
         this.load.image('spring-bean', 'spring-bean.png');
+        this.load.image('cherry-pop', 'cherry-pop.png');
 
         // Лопата для выкапывания растений
         this.load.image('shovel', 'shovel.png');
