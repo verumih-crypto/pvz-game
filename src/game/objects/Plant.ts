@@ -15,6 +15,12 @@ export class Plant
     // Картошка-мина: готова ли она взорваться (пока копается — нет)
     armed = false;
 
+    // Пружинный боб: готов ли подбросить зомби (после запуска отдыхает)
+    springReady = true;
+
+    // Обычный размер растения на поле (к нему возвращаемся после анимаций)
+    readonly baseScale: number;
+
     private scene: Scene;
     private timer: number;
     private dead = false;
@@ -40,12 +46,17 @@ export class Plant
                 ? mineArmMs
                 : id === 'cabbage'
                     ? COMBAT.cabbageInterval
-                    : id === 'bopchoy' ? COMBAT.bopInterval : COMBAT.fireInterval;
+                    : id === 'bopchoy'
+                        ? COMBAT.bopInterval
+                        : id === 'spikeweed' ? COMBAT.spikeweedInterval : COMBAT.fireInterval;
 
-        // Ледяной салат сам ничего не делает: его проверяет бой (checkIceLettuce)
-        if (id === 'icelettuce') this.timer = 0;
+        // Ледяной салат сам ничего не делает: его проверяет бой (checkIceLettuce).
+        // Пружинный боб готов сразу
+        if (id === 'icelettuce' || id === 'springbean') this.timer = 0;
 
         this.sprite = scene.add.image(x, y, def.texture).setDepth(25 + row);
+        this.baseScale = def.height / this.sprite.height;
+        this.sprite.setScale(this.baseScale);
 
         // Пока мина не готова, она серая и чуть прижата к земле
         if (id === 'potatomine')
@@ -61,6 +72,30 @@ export class Plant
 
         if (this.id === 'wallnut' || this.id === 'icelettuce')
         {
+            return;
+        }
+
+        // Пружинный боб: пока отдыхает — сжат и не действует; готов — подбрасывает зомби рядом
+        if (this.id === 'springbean')
+        {
+            if (!this.springReady)
+            {
+                this.timer -= delta;
+                if (this.timer > 0) return;
+
+                this.springReady = true;
+                this.timer = 0;
+                this.sprite.clearTint();
+                this.scene.tweens.add({
+                    targets: this.sprite,
+                    scaleY: this.baseScale,
+                    duration: 220,
+                    ease: 'Back.Out'
+                });
+                return;
+            }
+
+            if (hasZombieAhead) shoot();
             return;
         }
 
@@ -98,7 +133,9 @@ export class Plant
             {
                 this.timer = this.id === 'cabbage'
                     ? COMBAT.cabbageInterval
-                    : this.id === 'bopchoy' ? COMBAT.bopInterval : COMBAT.fireInterval;
+                    : this.id === 'bopchoy'
+                        ? COMBAT.bopInterval
+                        : this.id === 'spikeweed' ? COMBAT.spikeweedInterval : COMBAT.fireInterval;
                 shoot();
             }
             else
@@ -107,6 +144,21 @@ export class Plant
                 this.timer = 150;
             }
         }
+    }
+
+    // Пружинный боб сжался после запуска зомби и отдыхает ms миллисекунд
+    rest (ms: number)
+    {
+        this.springReady = false;
+        this.timer = ms;
+        this.sprite.setTint(0x9aa89a);
+
+        this.scene.tweens.add({
+            targets: this.sprite,
+            scaleY: this.baseScale * 0.55,
+            duration: 160,
+            ease: 'Quad.Out'
+        });
     }
 
     // Зомби укусил растение

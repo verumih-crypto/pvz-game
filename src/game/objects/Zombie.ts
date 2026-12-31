@@ -102,6 +102,29 @@ export class Zombie
         return this.sprite.x < this.houseX - 30;
     }
 
+    // Пружинный боб подбрасывает зомби: он улетает вверх-вправо и пропадает
+    launch ()
+    {
+        if (this.dying) return;
+        this.dying = true;
+
+        const sprite = this.sprite;
+
+        // Убираем покачивание, чтобы полёт был ровным
+        this.scene.tweens.killTweensOf(sprite);
+
+        this.scene.tweens.add({
+            targets: sprite,
+            x: sprite.x + 200,
+            y: sprite.y - 280,
+            angle: 360,
+            alpha: 0,
+            duration: 700,
+            ease: 'Cubic.Out',
+            onComplete: () => sprite.destroy()
+        });
+    }
+
     // Попадание гороха
     takeDamage (amount: number)
     {

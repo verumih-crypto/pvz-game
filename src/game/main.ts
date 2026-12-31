@@ -4,6 +4,7 @@ import { Win } from './scenes/Win';
 import { Game as MainGame } from './scenes/Game';
 import { MainMenu } from './scenes/MainMenu';
 import { LevelSelect } from './scenes/LevelSelect';
+import { PlantSelect } from './scenes/PlantSelect';
 import { Pause } from './scenes/Pause';
 import { Settings } from './scenes/Settings';
 import { AUTO, Game, Scale } from 'phaser';
@@ -27,6 +28,7 @@ const config: Phaser.Types.Core.GameConfig = {
         Preloader,
         MainMenu,
         LevelSelect,
+        PlantSelect,
         MainGame,
         GameOver,
         Win,

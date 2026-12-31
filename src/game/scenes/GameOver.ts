@@ -25,8 +25,8 @@ export class GameOver extends Scene
         }).setOrigin(0.5);
 
         this.input.once('pointerdown', () => {
-            // Пробуем тот же уровень ещё раз
-            this.scene.start('Game', { level: this.registry.get('level') ?? 0 });
+            // Пробуем тот же уровень ещё раз с теми же растениями
+            this.scene.start('Game', { level: this.registry.get('level') ?? 0, plants: this.registry.get('plants') });
         });
     }
 }

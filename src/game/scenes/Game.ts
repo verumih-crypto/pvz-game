@@ -1,6 +1,6 @@
 import { Scene } from 'phaser';
 import {
-    BOARD, BOARDS, BoardRect, WATER, CELL_W, CELL_H, SUN, CARD, SHOVEL, COMBAT, PLANTS, PlantId,
+    BOARD, BOARDS, BoardRect, WATER, CELL_W, CELL_H, SUN, CARD, SHOVEL, COMBAT, PLANTS, PLANT_SLOTS, PlantId,
     STAND, ZOMBIES, ZombieId, cellCenter
 } from '../settings';
 import { LEVELS, LevelDef, TUTORIAL, unlockLevel } from '../levels';
@@ -12,7 +12,7 @@ import { Pea } from '../objects/Pea';
 import { playSound } from '../sounds';
 
 // Сколько всего карточек растений может быть внизу (для места кнопки лопаты)
-const PLANT_ORDER_LENGTH = 7;
+const PLANT_ORDER_LENGTH = 9;
 
 // Одна карточка растения внизу экрана
 type PlantCard = {
@@ -42,6 +42,10 @@ export class Game extends Scene
 
     // Идёт ли обучение (тогда растения выдаются по одному, шаги ведёт подсказка)
     private isTutorial = false;
+    // Растения, выбранные перед боем (с 7 уровня); null — берём все растения уровня
+    private chosenPlants: PlantId[] | null = null;
+    // Растения, которые доступны в этом бою (порядок карточек внизу)
+    private plantList: PlantId[] = [];
     // Растения, которые в обучении уже выдали
     private unlockedPlants: PlantId[] = [];
     // Номер шага обучения (-1 — обучение не идёт)
@@ -74,7 +78,7 @@ export class Game extends Scene
     private shovelBg!: Phaser.GameObjects.Rectangle;
 
     // Когда карточка снова будет готова к посадке (время игры, мс)
-    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0 };
+    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0 };
 
     // Что стоит на газоне и кто идёт
     private plants: Plant[] = [];
@@ -99,13 +103,19 @@ export class Game extends Scene
         super('Game');
     }
 
-    // Номер уровня (или признак обучения) приходит из выбора уровней
-    init (data: { level?: number; tutorial?: boolean })
+    // Номер уровня (или признак обучения) и выбранные растения приходят из выбора уровней
+    init (data: { level?: number; tutorial?: boolean; plants?: PlantId[] })
     {
         const index = data?.level ?? 0;
         this.levelIndex = Math.max(0, Math.min(index, LEVELS.length - 1));
         this.isTutorial = !!data?.tutorial;
         this.level = this.isTutorial ? TUTORIAL : LEVELS[this.levelIndex];
+
+        // Растения, выбранные на экране выбора (берём только те, что есть на уровне)
+        const picked = Array.isArray(data?.plants)
+            ? data.plants.filter((id) => this.level.plants.includes(id)).slice(0, PLANT_SLOTS)
+            : [];
+        this.chosenPlants = !this.isTutorial && picked.length ? picked : null;
 
         // У каждой карты своя сетка: на пиратской она сдвинута под доски и воду
         this.board = BOARDS[this.level.map];
@@ -118,11 +128,15 @@ export class Game extends Scene
         // На телефоне убираем меню по долгому нажатию
         this.input.mouse?.disableContextMenu();
 
-        // Запоминаем уровень, чтобы перезапуск после поражения начал его же
+        // Растения этого боя: выбранные перед боем или все растения уровня
+        this.plantList = this.chosenPlants ?? [...this.level.plants];
+
+        // Запоминаем уровень и растения, чтобы перезапуск после поражения начал его же
         this.registry.set('level', this.levelIndex);
         this.registry.set('tutorial', this.isTutorial);
+        this.registry.set('plants', this.plantList);
 
-        this.unlockedPlants = this.isTutorial ? [] : [...this.level.plants];
+        this.unlockedPlants = this.isTutorial ? [] : [...this.plantList];
         this.tutorialStep = -1;
         this.tutorialZombie = undefined;
         this.tutorialSpawned = false;
@@ -150,7 +164,7 @@ export class Game extends Scene
         this.gameOver = false;
         this.selectedPlant = null;
         this.shovelMode = false;
-        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0 };
+        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0 };
 
         // Фон уровня на весь экран (двор, Древний Египет или пиратские моря)
         // Картинка Египта большая (4048×1750), поэтому подгоняем её под размер экрана.
@@ -305,7 +319,7 @@ export class Game extends Scene
             .setVisible(false);
 
         // Растение-подсказка: показывается полупрозрачным на свободной клетке под курсором
-        this.preview = this.add.image(0, 0, PLANTS[this.level.plants[0]].texture)
+        this.preview = this.add.image(0, 0, PLANTS[this.plantList[0]].texture)
             .setDepth(29.5)
             .setAlpha(0.55)
             .setVisible(false);
@@ -396,7 +410,7 @@ export class Game extends Scene
     {
         const y = this.scale.height - CARD.marginBottom - CARD.height / 2;
 
-        this.level.plants.forEach((id, index) => {
+        this.plantList.forEach((id, index) => {
             const def = PLANTS[id];
             const x = CARD.marginLeft + index * (CARD.width + CARD.gap) + CARD.width / 2;
 
@@ -733,6 +747,48 @@ export class Game extends Scene
 
             playSound('freeze');
         });
+    }
+
+    // Колючка: ранит всех зомби, которые идут по её клетке
+    private spikeAttack (plant: Plant)
+    {
+        const victims = this.zombies.filter((zombie) => {
+            if (zombie.isDead || zombie.row !== plant.row) return false;
+            return Math.abs(zombie.sprite.x - plant.sprite.x) <= COMBAT.spikeweedRange;
+        });
+
+        if (!victims.length) return;
+
+        victims.forEach((zombie) => zombie.takeDamage(COMBAT.spikeweedDamage));
+
+        // Колючки чуть подпрыгивают
+        this.tweens.add({
+            targets: plant.sprite,
+            scaleX: plant.baseScale * 1.08,
+            duration: 90,
+            yoyo: true
+        });
+
+        playSound('splat');
+    }
+
+    // Пружинный боб подбрасывает одного зомби рядом и после этого отдыхает
+    private launchByBean (plant: Plant)
+    {
+        let goal: Zombie | null = null;
+        for (const zombie of this.zombies)
+        {
+            if (zombie.isDead || zombie.row !== plant.row) continue;
+            const dist = zombie.sprite.x - plant.sprite.x;
+            if (dist < -20 || dist > COMBAT.springRange) continue;
+            if (!goal || zombie.sprite.x < goal.sprite.x) goal = zombie;
+        }
+
+        if (!goal) return;
+
+        goal.launch();
+        plant.rest(COMBAT.springRecharge);
+        playSound('spring');
     }
 
     // Взрыв мины: гибнут зомби рядом, мина исчезает, вспышка и звук
@@ -1276,23 +1332,39 @@ export class Game extends Scene
 
         // 1. Растения: подсолнухи дают солнце, горохострелы стреляют
         this.plants.forEach((plant) => {
-            // Боп-чой бьёт только того, кто рядом; остальные — зомби справа в своём ряду
+            // Боп-чой бьёт только того, кто рядом; колючка — того, кто идёт по её клетке;
+            // пружинный боб — того, кто подошёл вплотную; остальные — зомби справа в своём ряду
             const hasZombieAhead = plant.id === 'bopchoy'
                 ? this.zombies.some((zombie) => {
                     if (zombie.isDead || zombie.row !== plant.row) return false;
                     const dist = zombie.sprite.x - plant.sprite.x;
                     return dist >= -25 && dist <= COMBAT.bopRange;
                 })
-                : this.zombies.some(
-                    (zombie) => zombie.row === plant.row && zombie.sprite.x > plant.sprite.x
-                );
+                : plant.id === 'spikeweed'
+                    ? this.zombies.some((zombie) => {
+                        if (zombie.isDead || zombie.row !== plant.row) return false;
+                        return Math.abs(zombie.sprite.x - plant.sprite.x) <= COMBAT.spikeweedRange;
+                    })
+                    : plant.id === 'springbean'
+                        ? this.zombies.some((zombie) => {
+                            if (zombie.isDead || zombie.row !== plant.row) return false;
+                            const dist = zombie.sprite.x - plant.sprite.x;
+                            return dist >= -20 && dist <= COMBAT.springRange;
+                        })
+                        : this.zombies.some(
+                            (zombie) => zombie.row === plant.row && zombie.sprite.x > plant.sprite.x
+                        );
 
             plant.update(
                 delta,
                 hasZombieAhead,
-                () => (plant.id === 'cabbage'
-                    ? this.launchCabbage(plant)
-                    : plant.id === 'bopchoy' ? this.punchBopChoy(plant) : this.spawnPea(plant)),
+                () => {
+                    if (plant.id === 'cabbage') this.launchCabbage(plant);
+                    else if (plant.id === 'bopchoy') this.punchBopChoy(plant);
+                    else if (plant.id === 'spikeweed') this.spikeAttack(plant);
+                    else if (plant.id === 'springbean') this.launchByBean(plant);
+                    else this.spawnPea(plant);
+                },
                 () => this.giveSun(plant)
             );
         });
@@ -1305,9 +1377,10 @@ export class Game extends Scene
 
         // 2. Зомби: идут или едят растение на пути
         this.zombies.forEach((zombie) => {
-            // Ищем растение в своём ряду, до которого зомби уже дотянулся ртом
+            // Ищем растение в своём ряду, до которого зомби уже дотянулся ртом.
+            // Колючку зомби не едят — просто идут по ней
             const target = this.plants.find((plant) => {
-                if (plant.row !== zombie.row || plant.isDead) return false;
+                if (plant.row !== zombie.row || plant.isDead || plant.id === 'spikeweed') return false;
                 const rightEdge = plant.sprite.x + plant.sprite.displayWidth * 0.35;
                 return zombie.biteX <= rightEdge;
             });

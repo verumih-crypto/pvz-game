@@ -1,7 +1,7 @@
 // Простые звуки игры без файлов: браузер сам «пищит» через встроенный синтезатор.
 // Звук включается после первого щелчка по экрану (так требует браузер).
 
-type SoundName = 'plant' | 'shoot' | 'sun' | 'bite' | 'wave' | 'win' | 'lose' | 'explode' | 'splat' | 'dig' | 'pause' | 'freeze';
+type SoundName = 'plant' | 'shoot' | 'sun' | 'bite' | 'wave' | 'win' | 'lose' | 'explode' | 'splat' | 'dig' | 'pause' | 'freeze' | 'spring';
 
 let ctx: AudioContext | null = null;
 
@@ -153,6 +153,12 @@ export function playSound (name: SoundName)
             // Ледяной звон заморозки
             beep(1500, 2300, 0.12, 'sine', 0.2);
             beep(2200, 1200, 0.22, 'triangle', 0.16, 0.08);
+            break;
+
+        case 'spring':
+            // Пружина: зомби подлетает вверх
+            beep(240, 620, 0.18, 'sine', 0.24);
+            beep(500, 180, 0.16, 'triangle', 0.18, 0.1);
             break;
     }
 }

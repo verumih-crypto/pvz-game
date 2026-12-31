@@ -61,7 +61,7 @@ export const SUN = {
 
 // Растения: имя, картинка, цена, запас здоровья и высота на газоне
 // Высота чуть больше клетки — так растение смотрится «как в PvZ»
-export type PlantId = 'sunflower' | 'peashooter' | 'wallnut' | 'potatomine' | 'cabbage' | 'icelettuce' | 'bopchoy';
+export type PlantId = 'sunflower' | 'peashooter' | 'wallnut' | 'potatomine' | 'cabbage' | 'icelettuce' | 'bopchoy' | 'spikeweed' | 'springbean';
 
 export const PLANTS: Record<PlantId, { name: string; texture: string; cost: number; hp: number; height: number; recharge: number }> = {
     sunflower: { name: 'Подсолнух', texture: 'sunflower', cost: 50, hp: 60, height: 74, recharge: 5000 },
@@ -72,11 +72,18 @@ export const PLANTS: Record<PlantId, { name: string; texture: string; cost: numb
     // Бесплатный салат: замораживает первого зомби рядом и исчезает
     icelettuce: { name: 'Ледяной салат', texture: 'ice-lettuce', cost: 0, hp: 60, height: 42, recharge: 8000 },
     // Боксёр-близнец бонк-чоя: в 2 раза дешевле (75) и в 2 раза слабее (удар 20, здоровье 150)
-    bopchoy: { name: 'Боп-чой', texture: 'bop-choy', cost: 75, hp: 150, height: 50, recharge: 5000 }
+    bopchoy: { name: 'Боп-чой', texture: 'bop-choy', cost: 75, hp: 150, height: 50, recharge: 5000 },
+    // Колючка: лежит на земле, зомби её не едят, но она ранит всех, кто идёт по её клетке
+    spikeweed: { name: 'Колючка', texture: 'spikeweed', cost: 100, hp: 100, height: 38, recharge: 7500 },
+    // Пружинный боб: подбрасывает одного зомби рядом и после этого отдыхает
+    springbean: { name: 'Пружинный боб', texture: 'spring-bean', cost: 50, hp: 60, height: 62, recharge: 8000 }
 };
 
 // Порядок карточек по умолчанию (полный список всех растений)
-export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy'];
+export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean'];
+
+// Сколько растений игрок может взять с собой на уровень (выбор растений с 7 уровня)
+export const PLANT_SLOTS = 6;
 
 // Лопата: кнопка справа от карточек, чтобы выкапывать растения
 export const SHOVEL = {
@@ -136,7 +143,14 @@ export const COMBAT = {
     // Урон одного удара боп-чоя (в 2 раза слабее бонк-чоя, у того 40)
     bopDamage: 20,
     // На каком расстоянии впереди боп-чой достаёт зомби (пикселей)
-    bopRange: 60
+    bopRange: 60,
+    // Колючка: урон, как часто ранит и на каком расстоянии от себя задевает зомби (пикселей)
+    spikeweedDamage: 20,
+    spikeweedInterval: 1000,
+    spikeweedRange: 30,
+    // Пружинный боб: на каком расстоянии впереди подбрасывает зомби и сколько потом отдыхает (мс)
+    springRange: 58,
+    springRecharge: 8000
 } as const;
 
 // Зомби: имя, картинка, здоровье, скорость (пикселей в секунду) и высота

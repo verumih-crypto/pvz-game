@@ -69,8 +69,9 @@ export class Pause extends Scene
     {
         const level = this.registry.get('level') ?? 0;
         const tutorial = this.registry.get('tutorial') === true;
+        const plants = this.registry.get('plants');
         this.scene.stop('Game');
-        this.scene.start('Game', tutorial ? { tutorial: true } : { level });
+        this.scene.start('Game', tutorial ? { tutorial: true } : { level, plants });
     }
 
     // Открыть настройки сложности (бой остаётся на паузе)

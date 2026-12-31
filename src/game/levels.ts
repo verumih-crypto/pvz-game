@@ -21,6 +21,8 @@ export type LevelDef = {
     map: MapId;
     // Растения, которые можно сажать на этом уровне (и порядок карточек)
     plants: PlantId[];
+    // Нужно ли перед боем выбирать растения (с 7 уровня)
+    pickPlants?: boolean;
     // Волны зомби по порядку
     waves: ZombieWave[];
     // Только для пиратской карты: ряды, в которых через воду перекинут мост.
@@ -194,7 +196,7 @@ export const LEVELS: LevelDef[] = [
         // Уровень 6: самое большое войско в Древнем Египте
         name: 'Фараоновы полчища',
         map: 'egypt',
-        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy'],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed'],
         waves: [
             {
                 order: ['zombie', 'zombie-cone', 'zombie', 'zombie'],
@@ -237,8 +239,9 @@ export const LEVELS: LevelDef[] = [
         // Уровень 7: пиратская карта, мост только посередине — зомби идут в один ряд
         name: 'Пиратская бухта',
         map: 'pirate',
+        pickPlants: true,
         bridges: [2],
-        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage'],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'spikeweed', 'springbean'],
         waves: [
             {
                 order: ['zombie', 'zombie'],
@@ -271,8 +274,9 @@ export const LEVELS: LevelDef[] = [
         // Уровень 8: два моста — через второй и четвёртый ряды
         name: 'Два моста',
         map: 'pirate',
+        pickPlants: true,
         bridges: [1, 3],
-        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce'],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'spikeweed', 'springbean'],
         waves: [
             {
                 order: ['zombie', 'zombie', 'zombie'],
@@ -310,8 +314,9 @@ export const LEVELS: LevelDef[] = [
         // Уровень 9: три моста — через первый, третий и пятый ряды; самое большое войско
         name: 'Три моста',
         map: 'pirate',
+        pickPlants: true,
         bridges: [0, 2, 4],
-        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy'],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean'],
         waves: [
             {
                 order: ['zombie', 'zombie-cone', 'zombie'],

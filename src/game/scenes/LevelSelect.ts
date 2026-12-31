@@ -50,7 +50,9 @@ export class LevelSelect extends Scene
                         ? (level.bridges ? `Мостов: ${level.bridges.length} · Волн: ${level.waves.length}` : `Волн: ${level.waves.length}`)
                         : 'Пройди прошлый уровень',
                     open: isOpen,
-                    onPick: () => this.scene.start('Game', { level: index })
+                    onPick: () => level.pickPlants
+                        ? this.scene.start('PlantSelect', { level: index })
+                        : this.scene.start('Game', { level: index })
                 };
             })
         ];
