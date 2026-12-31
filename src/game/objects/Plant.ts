@@ -66,7 +66,9 @@ export class Plant
                             ? COMBAT.spikeweedInterval
                             : id === 'zaptail'
                                 ? COMBAT.zapInterval
-                                : id === 'sugarplum' ? COMBAT.snowInterval : COMBAT.fireInterval;
+                                : id === 'sugarplum'
+                                    ? COMBAT.snowInterval
+                                    : id === 'stunion' ? COMBAT.stinkInterval : COMBAT.fireInterval;
 
         // Ледяной салат, чили-боб и пружинный боб сами ничего не делают по таймеру:
         // их проверяет бой (checkIceLettuce и т.д.). Пружинный боб готов сразу
@@ -186,7 +188,9 @@ export class Plant
                             ? COMBAT.spikeweedInterval
                             : this.id === 'zaptail'
                                 ? COMBAT.zapInterval
-                                : this.id === 'sugarplum' ? COMBAT.snowInterval : COMBAT.fireInterval;
+                                : this.id === 'sugarplum'
+                                    ? COMBAT.snowInterval
+                                    : this.id === 'stunion' ? COMBAT.stinkInterval : COMBAT.fireInterval;
                 shoot();
             }
             else

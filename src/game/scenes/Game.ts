@@ -117,7 +117,7 @@ export class Game extends Scene
     private shovelBg!: Phaser.GameObjects.Rectangle;
 
     // Когда карточка снова будет готова к посадке (время игры, мс)
-    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0, hotpotato: 0, sugarplum: 0 };
+    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0, hotpotato: 0, sugarplum: 0, stunion: 0 };
 
     // Что стоит на газоне и кто идёт
     private plants: Plant[] = [];
@@ -219,7 +219,7 @@ export class Game extends Scene
         this.gameOver = false;
         this.selectedPlant = null;
         this.shovelMode = false;
-        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0, hotpotato: 0, sugarplum: 0 };
+        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0, hotpotato: 0, sugarplum: 0, stunion: 0 };
 
         // Фон уровня на весь экран (двор, Древний Египет или пиратские моря)
         // Картинка Египта большая (4048×1750), поэтому подгоняем её под размер экрана.
@@ -1673,6 +1673,50 @@ export class Game extends Scene
         });
     }
 
+    // Вонючка пышет зелёным газом вперёд в своём ряду:
+    // все зомби на пути газа столбенеют на несколько секунд
+    private stinkCloud (plant: Plant)
+    {
+        const fromX = plant.sprite.x + plant.sprite.displayWidth * 0.3;
+        const goalX = fromX + COMBAT.stinkRange;
+
+        // В облако попадают зомби своего ряда от носа вонючки до конца газа
+        const victims = this.zombies.filter((zombie) => {
+            if (zombie.isDead || zombie.row !== plant.row) return false;
+            return zombie.sprite.x >= fromX - 20 && zombie.sprite.x <= goalX;
+        });
+
+        if (!victims.length) return;
+
+        victims.forEach((zombie) => zombie.stun(COMBAT.stinkStunMs, 0x9be36a));
+
+        // Зелёное облако газа: вылетает от вонючки вперёд и тает
+        const width = COMBAT.stinkRange + 30;
+        const cloud = this.add.ellipse(fromX + width / 2, plant.sprite.y, width, this.cellH * 0.7, 0x9be36a, 0.45).setDepth(48);
+        const cloud2 = this.add.ellipse(fromX + width / 2, plant.sprite.y - 8, width * 0.7, this.cellH * 0.45, 0xc8f59b, 0.4).setDepth(49);
+        this.tweens.add({
+            targets: [cloud, cloud2],
+            alpha: 0,
+            scaleX: 1.12,
+            duration: 650,
+            onComplete: () => {
+                cloud.destroy();
+                cloud2.destroy();
+            }
+        });
+
+        // Вонючка пыхтит: чуть надувается и возвращается обратно
+        this.tweens.add({
+            targets: plant.sprite,
+            scaleX: plant.baseScale * 1.12,
+            scaleY: plant.baseScale * 0.92,
+            duration: 140,
+            yoyo: true
+        });
+
+        playSound('stink');
+    }
+
     // Подсолнух дал солнце
     private giveSun (plant: Plant)
     {
@@ -2120,13 +2164,20 @@ export class Game extends Scene
                                 if (Math.abs(zombie.row - plant.row) > 1) return false;
                                 return zombie.sprite.x > plant.sprite.x;
                             })
+                        : plant.id === 'stunion'
+                            ? this.zombies.some((zombie) => {
+                                if (zombie.isDead || zombie.row !== plant.row) return false;
+                                // Пышет газом только вперёд, на своё расстояние
+                                const dist = zombie.sprite.x - plant.sprite.x;
+                                return dist >= -10 && dist <= COMBAT.stinkRange;
+                            })
                         : this.zombies.some(
                             (zombie) => zombie.row === plant.row && zombie.sprite.x > plant.sprite.x
                         );
 
             // Стреляющие растения бьют и по своему подмёрзшему растению, чтобы растопить лёд
-            // (сахарная слива снежком лёд не топит — она бьёт только зомби)
-            const hasZombieAhead = zombieAhead || (plant.id !== 'sugarplum' && this.hasChilledPlantAhead(plant));
+            // (сахарная слива и вонючка льда не топят — они бьют только зомби)
+            const hasZombieAhead = zombieAhead || (plant.id !== 'sugarplum' && plant.id !== 'stunion' && this.hasChilledPlantAhead(plant));
 
             plant.update(
                 delta,
@@ -2139,6 +2190,7 @@ export class Game extends Scene
                     else if (plant.id === 'cherrypop') this.explodeCherryPop(plant);
                     else if (plant.id === 'zaptail') this.zapTail(plant);
                     else if (plant.id === 'sugarplum') this.launchSnowball(plant);
+                    else if (plant.id === 'stunion') this.stinkCloud(plant);
                     else this.spawnPea(plant);
                 },
                 () => this.giveSun(plant)

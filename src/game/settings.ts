@@ -84,7 +84,7 @@ export const SUN = {
 
 // Растения: имя, картинка, цена, запас здоровья и высота на газоне
 // Высота чуть больше клетки — так растение смотрится «как в PvZ»
-export type PlantId = 'sunflower' | 'peashooter' | 'wallnut' | 'potatomine' | 'cabbage' | 'icelettuce' | 'bopchoy' | 'spikeweed' | 'springbean' | 'cherrypop' | 'chilibean' | 'zaptail' | 'hotpotato' | 'sugarplum';
+export type PlantId = 'sunflower' | 'peashooter' | 'wallnut' | 'potatomine' | 'cabbage' | 'icelettuce' | 'bopchoy' | 'spikeweed' | 'springbean' | 'cherrypop' | 'chilibean' | 'zaptail' | 'hotpotato' | 'sugarplum' | 'stunion';
 
 export const PLANTS: Record<PlantId, { name: string; texture: string; cost: number; hp: number; height: number; recharge: number }> = {
     sunflower: { name: 'Подсолнух', texture: 'sunflower', cost: 50, hp: 60, height: 74, recharge: 5000 },
@@ -113,11 +113,13 @@ export const PLANTS: Record<PlantId, { name: string; texture: string; cost: numb
     hotpotato: { name: 'Горячая картошка', texture: 'hot-potato', cost: 0, hp: 60, height: 34, recharge: 8000 },
     // Сахарная слива: кидает снежки — зомби получает немного урона
     // и на время становится вдвое медленнее (нужна в Ледяной пещере)
-    sugarplum: { name: 'Сахарная слива', texture: 'sugar-plum', cost: 125, hp: 60, height: 56, recharge: 7500 }
+    sugarplum: { name: 'Сахарная слива', texture: 'sugar-plum', cost: 125, hp: 60, height: 56, recharge: 7500 },
+    // Вонючка: пышет зелёным газом вперёд в своём ряду и оглушает зомби на несколько секунд
+    stunion: { name: 'Вонючка', texture: 'stunion', cost: 100, hp: 60, height: 68, recharge: 7500 }
 };
 
 // Порядок карточек по умолчанию (полный список всех растений)
-export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail', 'hotpotato', 'sugarplum'];
+export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail', 'hotpotato', 'sugarplum', 'stunion'];
 
 // Сколько растений игрок может взять с собой на уровень (выбор растений с 7 уровня)
 export const PLANT_SLOTS = 6;
@@ -210,7 +212,12 @@ export const COMBAT = {
     snowInterval: 2000,
     snowDamage: 8,
     snowSlowMs: 4000,
-    snowSlowFactor: 0.5
+    snowSlowFactor: 0.5,
+    // Вонючка: как часто пышет газом (мс), сколько зомби столбенеет (мс)
+    // и на каком расстоянии впереди в своём ряду достаёт газ (пикселей)
+    stinkInterval: 7000,
+    stinkStunMs: 5000,
+    stinkRange: 150
 } as const;
 
 // Зомби: имя, картинка, здоровье, скорость (пикселей в секунду) и высота

@@ -498,7 +498,7 @@ export const LEVELS: LevelDef[] = [
         name: 'Ледяная пещера',
         map: 'frost',
         pickPlants: true,
-        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'hotpotato', 'sugarplum', 'spikeweed', 'cherrypop', 'chilibean', 'zaptail'],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'hotpotato', 'sugarplum', 'stunion', 'spikeweed', 'cherrypop', 'chilibean', 'zaptail'],
         waves: [
             {
                 order: ['zombie', 'zombie'],
@@ -537,7 +537,7 @@ export const LEVELS: LevelDef[] = [
         name: 'Студёный ветер',
         map: 'frost',
         pickPlants: true,
-        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'hotpotato', 'sugarplum', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail'],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'hotpotato', 'sugarplum', 'stunion', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail'],
         waves: [
             {
                 order: ['zombie', 'zombie', 'zombie'],
@@ -581,7 +581,7 @@ export const LEVELS: LevelDef[] = [
         name: 'Вечная мерзлота',
         map: 'frost',
         pickPlants: true,
-        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'hotpotato', 'sugarplum', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail'],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'hotpotato', 'sugarplum', 'stunion', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail'],
         waves: [
             {
                 order: ['zombie', 'zombie-cone', 'zombie'],

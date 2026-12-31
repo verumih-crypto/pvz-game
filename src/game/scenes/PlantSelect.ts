@@ -65,11 +65,11 @@ export class PlantSelect extends Scene
             stroke: '#000000', strokeThickness: 4
         }).setOrigin(0.5);
 
-        // Карточки растений: не больше семи в ряд (всего растений может быть 13)
-        const perRow = 7;
-        const cardW = 150;
+        // Карточки растений: не больше восьми в ряд (всего растений может быть 15)
+        const perRow = 8;
+        const cardW = 132;
         const cardH = 128;
-        const gap = 16;
+        const gap = 12;
         const rowY = [186, 336];
 
         this.available.forEach((id, index) => {

@@ -1,7 +1,7 @@
 // Простые звуки игры без файлов: браузер сам «пищит» через встроенный синтезатор.
 // Звук включается после первого щелчка по экрану (так требует браузер).
 
-type SoundName = 'plant' | 'shoot' | 'sun' | 'bite' | 'wave' | 'win' | 'lose' | 'explode' | 'splat' | 'dig' | 'pause' | 'freeze' | 'crack' | 'warm' | 'spring' | 'zap' | 'mower';
+type SoundName = 'plant' | 'shoot' | 'sun' | 'bite' | 'wave' | 'win' | 'lose' | 'explode' | 'splat' | 'dig' | 'pause' | 'freeze' | 'crack' | 'warm' | 'spring' | 'zap' | 'mower' | 'stink';
 
 let ctx: AudioContext | null = null;
 
@@ -185,6 +185,13 @@ export function playSound (name: SoundName)
             beep(90, 160, 0.5, 'sawtooth', 0.22);
             beep(140, 110, 0.5, 'square', 0.1, 0.15);
             crunch(0.3);
+            break;
+
+        case 'stink':
+            // Вонючка пыхтит газом: низкое «пфф» с хрипом
+            beep(170, 80, 0.36, 'sawtooth', 0.18);
+            beep(260, 140, 0.3, 'triangle', 0.12, 0.08);
+            crunch(0.14);
             break;
     }
 }
