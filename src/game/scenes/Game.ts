@@ -446,12 +446,21 @@ export class Game extends Scene
         return !this.isWaterCell(col) || this.hasBridge(row);
     }
 
+    // Стоит ли в этой клетке вагонетка
+    private hasCartAt (col: number, row: number)
+    {
+        return this.carts.some((cart) => cart.col === col && cart.row === row);
+    }
+
     // Можно ли посадить это растение в эту клетку:
-    // вода без моста — нельзя, картошку-мину на мост — тоже нельзя
+    // вода без моста — нельзя, картошку-мину на мост — тоже нельзя,
+    // на рельсы — нельзя: растение можно поставить только в вагонетку,
+    // которая стоит на рельсе
     private canPlantAt (id: PlantId, col: number, row: number)
     {
         if (!this.isCellUsable(col, row)) return false;
         if (id === 'potatomine' && this.isWaterCell(col) && this.hasBridge(row)) return false;
+        if (this.railCols.includes(col) && !this.hasCartAt(col, row)) return false;
         return true;
     }
 
