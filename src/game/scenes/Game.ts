@@ -117,7 +117,7 @@ export class Game extends Scene
     private shovelBg!: Phaser.GameObjects.Rectangle;
 
     // Когда карточка снова будет готова к посадке (время игры, мс)
-    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0, hotpotato: 0 };
+    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0, hotpotato: 0, sugarplum: 0 };
 
     // Что стоит на газоне и кто идёт
     private plants: Plant[] = [];
@@ -219,7 +219,7 @@ export class Game extends Scene
         this.gameOver = false;
         this.selectedPlant = null;
         this.shovelMode = false;
-        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0, hotpotato: 0 };
+        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0, hotpotato: 0, sugarplum: 0 };
 
         // Фон уровня на весь экран (двор, Древний Египет или пиратские моря)
         // Картинка Египта большая (4048×1750), поэтому подгоняем её под размер экрана.
@@ -1623,6 +1623,56 @@ export class Game extends Scene
         playSound('shoot');
     }
 
+    // Сахарная слива кидает снежок в ближайшего зомби своего ряда:
+    // зомби получает немного урона и на время становится вдвое медленнее
+    private launchSnowball (plant: Plant)
+    {
+        // Цель — ближайший живой зомби справа в том же ряду
+        let goal: Zombie | null = null;
+        for (const zombie of this.zombies)
+        {
+            if (zombie.isDead || zombie.row !== plant.row) continue;
+            if (zombie.sprite.x < plant.sprite.x - 10) continue;
+            if (!goal || zombie.sprite.x < goal.sprite.x) goal = zombie;
+        }
+
+        if (!goal) return;
+
+        const target = goal;
+        const fromX = plant.sprite.x + plant.sprite.displayWidth * 0.25;
+        const fromY = plant.sprite.y - plant.sprite.displayHeight * 0.3;
+
+        // Снежок летит к зомби и тает при попадании
+        const ball = this.add.circle(fromX, fromY, 8, 0xeaf9ff, 1).setDepth(50)
+            .setStrokeStyle(2, 0x9fd8ff);
+
+        this.tweens.add({
+            targets: ball,
+            x: target.sprite.x,
+            y: target.sprite.y,
+            duration: 240,
+            onComplete: () => {
+                ball.destroy();
+                if (target.isDead) return;
+
+                target.slow(COMBAT.snowSlowMs, COMBAT.snowSlowFactor);
+                target.takeDamage(COMBAT.snowDamage);
+
+                // Снежинки-вспышка на месте попадания
+                const puff = this.add.circle(target.sprite.x, target.sprite.y, 12, 0xdff4ff, 0.8).setDepth(45);
+                this.tweens.add({
+                    targets: puff,
+                    scale: 2,
+                    alpha: 0,
+                    duration: 240,
+                    onComplete: () => puff.destroy()
+                });
+
+                playSound('freeze');
+            }
+        });
+    }
+
     // Подсолнух дал солнце
     private giveSun (plant: Plant)
     {
@@ -2075,7 +2125,8 @@ export class Game extends Scene
                         );
 
             // Стреляющие растения бьют и по своему подмёрзшему растению, чтобы растопить лёд
-            const hasZombieAhead = zombieAhead || this.hasChilledPlantAhead(plant);
+            // (сахарная слива снежком лёд не топит — она бьёт только зомби)
+            const hasZombieAhead = zombieAhead || (plant.id !== 'sugarplum' && this.hasChilledPlantAhead(plant));
 
             plant.update(
                 delta,
@@ -2087,6 +2138,7 @@ export class Game extends Scene
                     else if (plant.id === 'springbean') this.launchByBean(plant);
                     else if (plant.id === 'cherrypop') this.explodeCherryPop(plant);
                     else if (plant.id === 'zaptail') this.zapTail(plant);
+                    else if (plant.id === 'sugarplum') this.launchSnowball(plant);
                     else this.spawnPea(plant);
                 },
                 () => this.giveSun(plant)

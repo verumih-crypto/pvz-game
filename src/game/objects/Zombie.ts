@@ -17,6 +17,9 @@ export class Zombie
     // Сколько миллисекунд зомби ещё стоит оглушённым и какого цвета вспышка
     private frozenMs = 0;
     private frozenTint = 0x99ddff;
+    // Замедление от сахарной сливы: сколько ещё действует и во сколько раз медленнее зомби
+    private slowMs = 0;
+    private slowFactor = 1;
     // Где левый край поля: дойдя туда, зомби выигрывает
     private houseX: number;
     // Летающий зомби (на чайке): пока летит — не ест растения и перелетает воду
@@ -137,6 +140,24 @@ export class Zombie
         return this.frozenMs > 0;
     }
 
+    // Замедлить зомби на ms миллисекунд (factor 0.5 — вдвое медленнее)
+    slow (ms: number, factor: number = 0.5)
+    {
+        if (this.dying) return;
+
+        this.slowMs = Math.max(this.slowMs, ms);
+        this.slowFactor = factor;
+
+        // Если зомби не заморожен — окрашиваем его в холодный синий цвет
+        if (this.frozenMs <= 0) this.sprite.setTint(0xbfe8ff);
+    }
+
+    // Замедлен ли зомби сейчас
+    get isSlowed ()
+    {
+        return this.slowMs > 0;
+    }
+
     // Каждый кадр: идёт или ест. Возвращает true, если дошёл до дома.
     update (delta: number, targetPlant: { x: number; width: number; takeDamage: (n: number) => void } | null): boolean
     {
@@ -149,13 +170,27 @@ export class Zombie
             if (this.frozenMs > 0) return false;
 
             this.frozenMs = 0;
-            this.sprite.clearTint();
+            // После льда зомби остаётся синим, если на нём ещё висит замедление
+            if (this.slowMs > 0) this.sprite.setTint(0xbfe8ff);
+            else this.sprite.clearTint();
+        }
+
+        // Замедление от сахарной сливы со временем проходит
+        if (this.slowMs > 0)
+        {
+            this.slowMs -= delta;
+            if (this.slowMs <= 0)
+            {
+                this.slowMs = 0;
+                this.slowFactor = 1;
+                this.sprite.clearTint();
+            }
         }
 
         // Летающий зомби: летит над водой и растениями, пока не долетит до берега
         if (this.flying)
         {
-            this.sprite.x -= (this.speed * delta) / 1000;
+            this.sprite.x -= (this.speed * this.slowFactor * delta) / 1000;
 
             if (this.landX !== null && this.sprite.x <= this.landX) this.land();
 
@@ -164,8 +199,8 @@ export class Zombie
 
         if (targetPlant)
         {
-            // Есть что жевать — стоим и кусаем
-            this.biteTimer += delta;
+            // Есть что жевать — стоим и кусаем (под замедлением — реже)
+            this.biteTimer += delta * this.slowFactor;
 
             if (this.biteTimer >= COMBAT.biteInterval)
             {
@@ -178,7 +213,7 @@ export class Zombie
         }
 
         this.biteTimer = 0;
-        this.sprite.x -= (this.speed * delta) / 1000;
+        this.sprite.x -= (this.speed * this.slowFactor * delta) / 1000;
 
         // Дошёл до левого края газона — проигрыш
         return this.sprite.x < this.houseX - 30;
@@ -217,8 +252,10 @@ export class Zombie
         this.sprite.setTint(0xff9999);
         this.scene.time.delayedCall(80, () => {
             if (this.dying) return;
-            // Замороженный зомби после вспышки снова становится голубым
+            // Замороженный зомби после вспышки снова становится голубым,
+            // замедленный — холодно-синим
             if (this.frozenMs > 0) this.sprite.setTint(this.frozenTint);
+            else if (this.slowMs > 0) this.sprite.setTint(0xbfe8ff);
             else this.sprite.clearTint();
         });
 

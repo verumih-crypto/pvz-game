@@ -84,7 +84,7 @@ export const SUN = {
 
 // Растения: имя, картинка, цена, запас здоровья и высота на газоне
 // Высота чуть больше клетки — так растение смотрится «как в PvZ»
-export type PlantId = 'sunflower' | 'peashooter' | 'wallnut' | 'potatomine' | 'cabbage' | 'icelettuce' | 'bopchoy' | 'spikeweed' | 'springbean' | 'cherrypop' | 'chilibean' | 'zaptail' | 'hotpotato';
+export type PlantId = 'sunflower' | 'peashooter' | 'wallnut' | 'potatomine' | 'cabbage' | 'icelettuce' | 'bopchoy' | 'spikeweed' | 'springbean' | 'cherrypop' | 'chilibean' | 'zaptail' | 'hotpotato' | 'sugarplum';
 
 export const PLANTS: Record<PlantId, { name: string; texture: string; cost: number; hp: number; height: number; recharge: number }> = {
     sunflower: { name: 'Подсолнух', texture: 'sunflower', cost: 50, hp: 60, height: 74, recharge: 5000 },
@@ -110,11 +110,14 @@ export const PLANTS: Record<PlantId, { name: string; texture: string; cost: numb
     zaptail: { name: 'Электрохвост', texture: 'zaptail', cost: 60, hp: 60, height: 62, recharge: 5000 },
     // Горячая картошка: одноразовая. Сразу растапливает весь лёд у растений в 3×3 клетках
     // вокруг себя, потом сама тает и исчезает (нужна в Ледяной пещере против ветра)
-    hotpotato: { name: 'Горячая картошка', texture: 'hot-potato', cost: 0, hp: 60, height: 34, recharge: 8000 }
+    hotpotato: { name: 'Горячая картошка', texture: 'hot-potato', cost: 0, hp: 60, height: 34, recharge: 8000 },
+    // Сахарная слива: кидает снежки — зомби получает немного урона
+    // и на время становится вдвое медленнее (нужна в Ледяной пещере)
+    sugarplum: { name: 'Сахарная слива', texture: 'sugar-plum', cost: 125, hp: 60, height: 56, recharge: 7500 }
 };
 
 // Порядок карточек по умолчанию (полный список всех растений)
-export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail', 'hotpotato'];
+export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail', 'hotpotato', 'sugarplum'];
 
 // Сколько растений игрок может взять с собой на уровень (выбор растений с 7 уровня)
 export const PLANT_SLOTS = 6;
@@ -201,7 +204,13 @@ export const COMBAT = {
     // зомби молния перескакивает на соседнего (пикселей)
     zapInterval: 1500,
     zapDamage: 5,
-    zapChainRange: 90
+    zapChainRange: 90,
+    // Сахарная слива: как часто кидает снежок (мс), урон снежка,
+    // сколько зомби остаётся замедленным (мс) и во сколько раз он медленнее
+    snowInterval: 2000,
+    snowDamage: 8,
+    snowSlowMs: 4000,
+    snowSlowFactor: 0.5
 } as const;
 
 // Зомби: имя, картинка, здоровье, скорость (пикселей в секунду) и высота

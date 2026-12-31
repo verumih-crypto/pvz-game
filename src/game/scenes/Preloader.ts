@@ -54,6 +54,7 @@ export class Preloader extends Scene
         this.load.image('chili-bean', 'chili-bean.png');
         this.load.image('zaptail', 'zaptail.png');
         this.load.image('hot-potato', 'hot-potato.png');
+        this.load.image('sugar-plum', 'sugar-plum.png');
 
         // Лопата для выкапывания растений
         this.load.image('shovel', 'shovel.png');
