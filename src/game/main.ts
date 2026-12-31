@@ -5,6 +5,7 @@ import { Game as MainGame } from './scenes/Game';
 import { MainMenu } from './scenes/MainMenu';
 import { LevelSelect } from './scenes/LevelSelect';
 import { Pause } from './scenes/Pause';
+import { Settings } from './scenes/Settings';
 import { AUTO, Game, Scale } from 'phaser';
 import { Preloader } from './scenes/Preloader';
 
@@ -29,13 +30,19 @@ const config: Phaser.Types.Core.GameConfig = {
         MainGame,
         GameOver,
         Win,
-        Pause
+        Pause,
+        Settings
     ]
 };
 
 const StartGame = (parent: string) => {
 
-    return new Game({ ...config, parent });
+    const game = new Game({ ...config, parent });
+
+    // Ссылка на игру для автотестов (см. папку tests)
+    (window as unknown as { __GAME__?: Game }).__GAME__ = game;
+
+    return game;
 
 }
 

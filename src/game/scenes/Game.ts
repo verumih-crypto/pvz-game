@@ -4,6 +4,7 @@ import {
     STAND, ZOMBIES, ZombieId, cellCenter
 } from '../settings';
 import { LEVELS, LevelDef, TUTORIAL, unlockLevel } from '../levels';
+import { DIFFICULTIES, DifficultyDef, getDifficulty } from '../difficulty';
 import { Sun } from '../objects/Sun';
 import { Plant } from '../objects/Plant';
 import { Zombie } from '../objects/Zombie';
@@ -30,6 +31,9 @@ export class Game extends Scene
     // Какой уровень сейчас играется
     private levelIndex = 0;
     private level: LevelDef = LEVELS[0];
+
+    // Выбранная сложность (из настроек)
+    private difficulty: DifficultyDef = DIFFICULTIES.normal;
 
     // Идёт ли обучение (тогда растения выдаются по одному, шаги ведёт подсказка)
     private isTutorial = false;
@@ -114,7 +118,12 @@ export class Game extends Scene
         this.tutorialText = undefined;
         this.peashooterRow = 2;
 
-        this.sunAmount = SUN.startAmount;
+        // Сложность берём из настроек: обычная, лёгкая или сложная
+        this.difficulty = DIFFICULTIES[getDifficulty()];
+
+        // На старте солнца столько, сколько даёт выбранная сложность
+        // (в обучении всегда обычное число, чтобы шаги шли как задумано)
+        this.sunAmount = this.isTutorial ? SUN.startAmount : this.difficulty.startSun;
         this.cabbages = [];
         this.suns = [];
         this.plants = [];
@@ -810,7 +819,9 @@ export class Game extends Scene
 
         const wave = this.level.waves[index];
 
-        this.time.delayedCall(wave.pauseBefore, () => {
+        // На сложной сложности паузы короче, на лёгкой — длиннее
+        const pauseMs = this.isTutorial ? wave.pauseBefore : wave.pauseBefore * this.difficulty.delayMul;
+        this.time.delayedCall(pauseMs, () => {
             if (this.gameOver) return;
 
             this.waveIndex = index;
@@ -844,7 +855,8 @@ export class Game extends Scene
         }
         else
         {
-            this.time.delayedCall(wave.interval, () => this.spawnNextInWave());
+            const intervalMs = this.isTutorial ? wave.interval : wave.interval * this.difficulty.delayMul;
+            this.time.delayedCall(intervalMs, () => this.spawnNextInWave());
         }
     }
 
@@ -893,7 +905,16 @@ export class Game extends Scene
         const bottom = BOARD.top + (zombieRow + 1) * CELL_H - STAND.bottomGap;
         const y = bottom - def.height / 2;
 
-        this.zombies.push(new Zombie(this, id, zombieRow, BOARD.right + 40, y));
+        const zombie = new Zombie(this, id, zombieRow, BOARD.right + 40, y);
+
+        // На выбранной сложности зомби крепче/слабее и идут быстрее/медленнее
+        if (!this.isTutorial)
+        {
+            zombie.hp = Math.round(zombie.hp * this.difficulty.hpMul);
+            zombie.speed = zombie.speed * this.difficulty.speedMul;
+        }
+
+        this.zombies.push(zombie);
     }
 
     // Начислить солнце и обновить счётчик

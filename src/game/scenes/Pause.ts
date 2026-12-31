@@ -30,7 +30,8 @@ export class Pause extends Scene
 
         this.createButton(cx, cy - 16, 'Продолжить', () => this.resumeGame());
         this.createButton(cx, cy + 54, 'Начать заново', () => this.restartLevel());
-        this.createButton(cx, cy + 124, 'К выбору уровней', () => this.toLevelSelect());
+        this.createButton(cx, cy + 124, 'Настройки', () => this.openSettings());
+        this.createButton(cx, cy + 194, 'К выбору уровней', () => this.toLevelSelect());
 
         // Клавиши P и Esc снимают паузу
         this.input.keyboard?.on('keydown-P', () => this.resumeGame());
@@ -70,6 +71,12 @@ export class Pause extends Scene
         const tutorial = this.registry.get('tutorial') === true;
         this.scene.stop('Game');
         this.scene.start('Game', tutorial ? { tutorial: true } : { level });
+    }
+
+    // Открыть настройки сложности (бой остаётся на паузе)
+    private openSettings ()
+    {
+        this.scene.start('Settings', { from: 'Pause' });
     }
 
     // Выйти к выбору уровней
