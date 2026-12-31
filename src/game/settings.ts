@@ -110,7 +110,7 @@ export const PLANTS: Record<PlantId, { name: string; texture: string; cost: numb
     zaptail: { name: 'Электрохвост', texture: 'zaptail', cost: 60, hp: 60, height: 62, recharge: 5000 },
     // Горячая картошка: одноразовая. Сразу растапливает весь лёд у растений в 3×3 клетках
     // вокруг себя, потом сама тает и исчезает (нужна в Ледяной пещере против ветра)
-    hotpotato: { name: 'Горячая картошка', texture: 'hot-potato', cost: 75, hp: 60, height: 52, recharge: 8000 }
+    hotpotato: { name: 'Горячая картошка', texture: 'hot-potato', cost: 0, hp: 60, height: 52, recharge: 8000 }
 };
 
 // Порядок карточек по умолчанию (полный список всех растений)

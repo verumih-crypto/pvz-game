@@ -571,15 +571,23 @@ export class Game extends Scene
         return this.carts.some((cart) => cart.col === col && cart.row === row);
     }
 
+    // Подмёрзшее растение в клетке (на него можно посадить горячую картошку)
+    private chilledPlantAt (col: number, row: number): Plant | undefined
+    {
+        return this.plants.find((p) => p.col === col && p.row === row && p.isChilled);
+    }
+
     // Можно ли посадить это растение в эту клетку:
     // вода без моста — нельзя, картошку-мину на мост — тоже нельзя,
     // на рельсы — нельзя: растение можно поставить только в вагонетку,
-    // которая стоит на рельсе
+    // которая стоит на рельсе,
+    // горячую картошку — только на подмёрзшее растение
     private canPlantAt (id: PlantId, col: number, row: number)
     {
         if (!this.isCellUsable(col, row)) return false;
         if (id === 'potatomine' && this.isWaterCell(col) && this.hasBridge(row)) return false;
         if (this.railCols.includes(col) && !this.hasCartAt(col, row)) return false;
+        if (id === 'hotpotato' && !this.chilledPlantAt(col, row)) return false;
         return true;
     }
 
@@ -652,8 +660,9 @@ export class Game extends Scene
             return;
         }
 
-        // Клетка уже занята — красная подсветка, растение туда не поставить
-        if (this.occupied.has(`${cell.col},${cell.row}`))
+        // Клетка уже занята — красная подсветка, растение туда не поставить.
+        // Горячую картошку как раз сажают на подмёрзшее растение — для неё клетка не помеха
+        if (this.occupied.has(`${cell.col},${cell.row}`) && this.selectedPlant !== 'hotpotato')
         {
             this.highlight.setFillStyle(0xff4a3d, 0.35);
             this.preview.setVisible(false);
@@ -839,9 +848,11 @@ export class Game extends Scene
 
         const def = PLANTS[this.selectedPlant];
 
-        // Нет солнца или клетка занята — ничего не делаем
+        // Нет солнца или клетка занята — ничего не делаем.
+        // Исключение — горячая картошка: её сажают прямо на подмёрзшее растение
+        // (проверку делает canPlantAt)
         if (this.sunAmount < def.cost) return;
-        if (this.occupied.has(`${cell.col},${cell.row}`)) return;
+        if (this.occupied.has(`${cell.col},${cell.row}`) && this.selectedPlant !== 'hotpotato') return;
 
         this.plant(this.selectedPlant, cell.col, cell.row);
     }
@@ -951,10 +962,14 @@ export class Game extends Scene
             ease: 'Back.Out'
         });
 
+        // Горячая картошка на подмёрзшем растении делит с ним клетку:
+        // не занимает её и не освобождает, когда тает
+        const shared = id === 'hotpotato' && this.occupied.has(`${col},${row}`);
+
         // Когда растение съели — освобождаем клетку
         // (ряд берём у самого растения: оно могло уехать в вагонетке)
         plant.onEaten = (byZombie) => {
-            this.occupied.delete(`${plant.col},${plant.row}`);
+            if (!shared) this.occupied.delete(`${plant.col},${plant.row}`);
             this.plants = this.plants.filter((p) => p !== plant);
             const cart = this.carts.find((c) => c.plant === plant);
             if (cart) cart.plant = null;
@@ -965,7 +980,8 @@ export class Game extends Scene
 
         // Если клетка на вагонетке — кладём растение в вагонетку:
         // оно ездит вместе с ней, а зомби его не едят
-        const cart = this.carts.find((c) => c.col === col && c.row === row);
+        // (горячая картошка на растении в вагонетке просто лежит поверх него)
+        const cart = shared ? undefined : this.carts.find((c) => c.col === col && c.row === row);
         if (cart)
         {
             cart.plant = plant;
