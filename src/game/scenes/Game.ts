@@ -1011,12 +1011,12 @@ export class Game extends Scene
         if (this.isTutorial) this.onTutorialPlanted(id, row);
     }
 
-    // Горячая картошка: сразу растапливает весь лёд у растений в 3×3 клетках вокруг себя,
+    // Горячая картошка: растапливает лёд только у того растения, на котором сидит,
     // потом сама тает и исчезает
     private igniteHotPotato (plant: Plant)
     {
-        // Тёплый оранжевый круг по площади 3×3
-        const glow = this.add.circle(plant.sprite.x, plant.sprite.y, this.cellW * 0.9, 0xffb347, 0.45).setDepth(44);
+        // Тёплый оранжевый круг на клетке
+        const glow = this.add.circle(plant.sprite.x, plant.sprite.y, this.cellW * 0.4, 0xffb347, 0.45).setDepth(44);
         this.tweens.add({
             targets: glow,
             scale: 1.5,
@@ -1025,13 +1025,12 @@ export class Game extends Scene
             onComplete: () => glow.destroy()
         });
 
-        this.plants.forEach((other) => {
-            if (other === plant || other.isDead) return;
-            if (Math.abs(other.col - plant.col) > 1 || Math.abs(other.row - plant.row) > 1) return;
-            if (!other.thawAll()) return;
-
+        // Тает только растение под картошкой (остальные в округе не трогаем)
+        const under = this.plants.find((other) => other !== plant && !other.isDead && other.col === plant.col && other.row === plant.row);
+        if (under && under.thawAll())
+        {
             // Ледяные осколки на месте оттаявшего растения
-            const puff = this.add.circle(other.sprite.x, other.sprite.y, 14, 0xbfefff, 0.8).setDepth(45);
+            const puff = this.add.circle(under.sprite.x, under.sprite.y, 14, 0xbfefff, 0.8).setDepth(45);
             this.tweens.add({
                 targets: puff,
                 scale: 2,
@@ -1039,7 +1038,7 @@ export class Game extends Scene
                 duration: 260,
                 onComplete: () => puff.destroy()
             });
-        });
+        }
 
         playSound('warm');
 
