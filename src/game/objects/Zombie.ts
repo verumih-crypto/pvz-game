@@ -16,11 +16,14 @@ export class Zombie
     private dying = false;
     // Сколько миллисекунд зомби ещё стоит замороженным
     private frozenMs = 0;
+    // Где левый край поля: дойдя туда, зомби выигрывает
+    private houseX: number;
 
-    constructor (scene: Scene, id: ZombieId, row: number, x: number, y: number)
+    constructor (scene: Scene, id: ZombieId, row: number, x: number, y: number, boardLeft: number = BOARD.left)
     {
         this.scene = scene;
         this.row = row;
+        this.houseX = boardLeft;
 
         const def = ZOMBIES[id];
         this.hp = def.hp;
@@ -96,7 +99,7 @@ export class Zombie
         this.sprite.x -= (this.speed * delta) / 1000;
 
         // Дошёл до левого края газона — проигрыш
-        return this.sprite.x < BOARD.left - 30;
+        return this.sprite.x < this.houseX - 30;
     }
 
     // Попадание гороха

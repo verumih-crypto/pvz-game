@@ -1,6 +1,6 @@
 import { Scene } from 'phaser';
 import {
-    BOARD, CELL_W, CELL_H, SUN, CARD, SHOVEL, COMBAT, PLANTS, PlantId,
+    BOARD, BOARDS, BoardRect, WATER, CELL_W, CELL_H, SUN, CARD, SHOVEL, COMBAT, PLANTS, PlantId,
     STAND, ZOMBIES, ZombieId, cellCenter
 } from '../settings';
 import { LEVELS, LevelDef, TUTORIAL, unlockLevel } from '../levels';
@@ -31,6 +31,11 @@ export class Game extends Scene
     // Какой уровень сейчас играется
     private levelIndex = 0;
     private level: LevelDef = LEVELS[0];
+
+    // Где на экране лежит сетка 9 × 5 для карты текущего уровня и размер её клетки
+    private board: BoardRect = BOARD;
+    private cellW = CELL_W;
+    private cellH = CELL_H;
 
     // Выбранная сложность (из настроек)
     private difficulty: DifficultyDef = DIFFICULTIES.normal;
@@ -101,6 +106,11 @@ export class Game extends Scene
         this.levelIndex = Math.max(0, Math.min(index, LEVELS.length - 1));
         this.isTutorial = !!data?.tutorial;
         this.level = this.isTutorial ? TUTORIAL : LEVELS[this.levelIndex];
+
+        // У каждой карты своя сетка: на пиратской она сдвинута под доски и воду
+        this.board = BOARDS[this.level.map];
+        this.cellW = (this.board.right - this.board.left) / this.board.cols;
+        this.cellH = (this.board.bottom - this.board.top) / this.board.rows;
     }
 
     create ()
@@ -139,11 +149,16 @@ export class Game extends Scene
         this.shovelMode = false;
         this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0 };
 
-        // Фон уровня на весь экран (двор или Древний Египет)
-        // Картинка Египта большая (4048×1750), поэтому подгоняем её под размер экрана
-        this.add.image(this.scale.width / 2, this.scale.height / 2, this.level.map)
+        // Фон уровня на весь экран (двор, Древний Египет или пиратские моря)
+        // Картинка Египта большая (4048×1750), поэтому подгоняем её под размер экрана.
+        // У пиратской карты фон с продолженным нижним краем (pirate-bg), чтобы сетка легла на доски.
+        const backgroundKey = this.level.map === 'pirate' && this.textures.exists('pirate-bg')
+            ? 'pirate-bg'
+            : this.level.map;
+        this.add.image(this.scale.width / 2, this.scale.height / 2, backgroundKey)
             .setDisplaySize(this.scale.width, this.scale.height);
 
+        this.drawBridges();
         this.drawGrid();
         this.createHighlight();
         this.createSunCounter();
@@ -189,29 +204,100 @@ export class Game extends Scene
         });
     }
 
-    // Лёгкая сетка клеток поверх газона
+    // Лёгкая сетка клеток поверх газона.
+    // По воде без моста сажать нельзя, поэтому такие клетки не рисуем.
     private drawGrid ()
     {
         const grid = this.add.graphics().setDepth(10);
-        grid.lineStyle(1, 0xffffff, 0.22);
+        grid.lineStyle(1, 0xffffff, 0.18);
 
-        for (let col = 0; col <= BOARD.cols; col++)
+        for (let col = 0; col < this.board.cols; col++)
         {
-            const x = BOARD.left + col * CELL_W;
-            grid.lineBetween(x, BOARD.top, x, BOARD.bottom);
-        }
+            for (let row = 0; row < this.board.rows; row++)
+            {
+                if (!this.isCellUsable(col, row)) continue;
 
-        for (let row = 0; row <= BOARD.rows; row++)
-        {
-            const y = BOARD.top + row * CELL_H;
-            grid.lineBetween(BOARD.left, y, BOARD.right, y);
+                grid.strokeRect(
+                    this.board.left + col * this.cellW,
+                    this.board.top + row * this.cellH,
+                    this.cellW,
+                    this.cellH
+                );
+            }
         }
+    }
+
+    // Мосты через воду: дощатый настил в тех рядах, где они есть (только пиратская карта)
+    private drawBridges ()
+    {
+        if (this.level.map !== 'pirate' || !this.level.bridges) return;
+
+        const g = this.add.graphics().setDepth(6);
+        // Мост чуть заходит на берега с обеих сторон
+        const x1 = this.board.left + this.cellW * WATER.from - 4;
+        const x2 = this.board.left + this.cellW * (WATER.to + 1) + 4;
+
+        this.level.bridges.forEach((row) => {
+            const top = this.board.top + row * this.cellH + 9;
+            const bottom = this.board.top + (row + 1) * this.cellH - 4;
+
+            // Тень под мостом
+            g.fillStyle(0x000000, 0.25);
+            g.fillRect(x1 + 4, top + 6, x2 - x1, bottom - top);
+
+            // Настил из досок
+            g.fillStyle(0xb07a3e, 1);
+            g.fillRect(x1, top, x2 - x1, bottom - top);
+
+            // Щели между досками
+            g.lineStyle(2, 0x6b4423, 0.7);
+            for (let x = x1 + 10; x < x2; x += 13)
+            {
+                g.lineBetween(x, top + 3, x, bottom - 3);
+            }
+
+            // Перила сверху и снизу
+            g.fillStyle(0x7d5228, 1);
+            g.fillRect(x1, top - 5, x2 - x1, 6);
+            g.fillRect(x1, bottom - 1, x2 - x1, 6);
+            g.lineStyle(2, 0x47301a, 1);
+            g.strokeRect(x1, top - 5, x2 - x1, bottom - top + 10);
+        });
+    }
+
+    // Клетка над водой? (на пиратской карте средние колонки — вода)
+    private isWaterCell (col: number)
+    {
+        if (this.level.map !== 'pirate') return false;
+        return col >= WATER.from && col <= WATER.to;
+    }
+
+    // Есть ли в этом ряду мост через воду
+    private hasBridge (row: number)
+    {
+        return !!this.level.bridges && this.level.bridges.includes(row);
+    }
+
+    // Можно ли ставить растение и ходить по клетке:
+    // земля — всегда, вода — только если в ряду есть мост
+    private isCellUsable (col: number, row: number)
+    {
+        return !this.isWaterCell(col) || this.hasBridge(row);
+    }
+
+    // Ряды, в которых могут идти зомби: по воде без моста они не пройдут
+    private zombieRows (): number[]
+    {
+        if (this.level.map !== 'pirate') {
+            return Array.from({ length: this.board.rows }, (_, i) => i);
+        }
+        return this.level.bridges && this.level.bridges.length ? this.level.bridges : [2];
     }
 
     // Подсветка клетки под курсором
     private createHighlight ()
     {
-        this.highlight = this.add.rectangle(0, 0, CELL_W - 2, CELL_H - 2, 0xffffff, 0.25)
+        this.highlight = this.add.rectangle(0, 0, this.cellW - 2, this.cellH - 2, 0xffffff, 0.25)
             .setDepth(20)
             .setVisible(false);
 
@@ -240,8 +326,16 @@ export class Game extends Scene
             return;
         }
 
-        const center = cellCenter(cell.col, cell.row);
+        const center = cellCenter(cell.col, cell.row, this.board);
         this.highlight.setPosition(center.x, center.y).setVisible(true);
+
+        // Вода без моста: сажать и копать нельзя — красная подсветка
+        if (!this.isCellUsable(cell.col, cell.row))
+        {
+            this.highlight.setFillStyle(0xff4a3d, 0.35);
+            this.preview.setVisible(false);
+            return;
+        }
 
         // Выбрана лопата: занятую клетку подсвечиваем жёлтым — там можно копать
         if (this.shovelMode && !this.gameOver)
@@ -272,7 +366,7 @@ export class Game extends Scene
         this.highlight.setFillStyle(0xffffff, 0.25);
 
         const def = PLANTS[this.selectedPlant];
-        const bottom = BOARD.top + (cell.row + 1) * CELL_H - STAND.bottomGap;
+        const bottom = this.board.top + (cell.row + 1) * this.cellH - STAND.bottomGap;
         const plantY = bottom - def.height / 2;
 
         this.preview.setTexture(def.texture);
@@ -414,6 +508,9 @@ export class Game extends Scene
         const cell = this.cellAt(x, y);
         if (!cell) return;
 
+        // По воде без моста сажать нельзя
+        if (!this.isCellUsable(cell.col, cell.row)) return;
+
         // В обучении на шагах с зомби сажать можно только в подсвеченный ряд
         if (this.isTutorial && this.tutorialRow !== null && cell.row !== this.tutorialRow) return;
 
@@ -512,10 +609,10 @@ export class Game extends Scene
     private plant (id: PlantId, col: number, row: number)
     {
         const def = PLANTS[id];
-        const center = cellCenter(col, row);
+        const center = cellCenter(col, row, this.board);
 
         // Низ растения на несколько пикселей выше нижнего края клетки
-        const bottom = BOARD.top + (row + 1) * CELL_H - STAND.bottomGap;
+        const bottom = this.board.top + (row + 1) * this.cellH - STAND.bottomGap;
         const y = bottom - def.height / 2;
 
         // В обучении мина «закапывается» быстрее, чтобы не ждать долго
@@ -757,7 +854,7 @@ export class Game extends Scene
     {
         const x = plant.sprite.x + plant.sprite.displayWidth * 0.35;
         const y = plant.sprite.y - 8;
-        this.peas.push(new Pea(this, x, y, plant.row));
+        this.peas.push(new Pea(this, x, y, plant.row, this.board.right + 40));
         playSound('shoot');
     }
 
@@ -777,30 +874,39 @@ export class Game extends Scene
     // Куда попал щелчок — какая это клетка (или ничего)
     private cellAt (x: number, y: number)
     {
-        if (x < BOARD.left || x > BOARD.right || y < BOARD.top || y > BOARD.bottom)
+        const b = this.board;
+        if (x < b.left || x > b.right || y < b.top || y > b.bottom)
         {
             return null;
         }
 
         return {
-            col: Math.floor((x - BOARD.left) / CELL_W),
-            row: Math.floor((y - BOARD.top) / CELL_H)
+            col: Math.floor((x - b.left) / this.cellW),
+            row: Math.floor((y - b.top) / this.cellH)
         };
     }
 
-    // Новое солнце падает с неба
+    // Новое солнце падает с неба (только на клетки, где можно сажать)
     private spawnSun ()
     {
         if (this.gameOver) return;
 
-        // Случайная точка в пределах газона
-        const minX = BOARD.left + CELL_W;
-        const maxX = BOARD.right - CELL_W;
-        const minY = BOARD.top + CELL_H * 0.5;
-        const maxY = BOARD.bottom - CELL_H * 0.5;
+        // Собираем все клетки, куда можно сажать (на пиратской карте — не вода без моста)
+        const cells: { col: number; row: number }[] = [];
+        for (let col = 0; col < this.board.cols; col++)
+        {
+            for (let row = 0; row < this.board.rows; row++)
+            {
+                if (this.isCellUsable(col, row)) cells.push({ col, row });
+            }
+        }
 
-        const x = minX + Math.random() * (maxX - minX);
-        const landingY = minY + Math.random() * (maxY - minY);
+        const cell = cells[Math.floor(Math.random() * cells.length)];
+        const center = cellCenter(cell.col, cell.row, this.board);
+
+        // Небольшой разброс внутри клетки
+        const x = center.x + (Math.random() - 0.5) * this.cellW * 0.6;
+        const landingY = center.y + (Math.random() - 0.5) * this.cellH * 0.4;
 
         this.suns.push(new Sun(this, x, landingY, () => this.addSun(SUN.value)));
     }
@@ -898,14 +1004,16 @@ export class Game extends Scene
     {
         if (this.gameOver) return;
 
-        const zombieRow = row ?? Math.floor(Math.random() * BOARD.rows);
+        // Ряд выбираем только из тех, где есть проход: по воде без моста зомби не пройдут
+        const rows = this.zombieRows();
+        const zombieRow = row ?? rows[Math.floor(Math.random() * rows.length)];
 
         // Ноги зомби на несколько пикселей выше нижнего края клетки — картинка ставится по низу
         const def = ZOMBIES[id];
-        const bottom = BOARD.top + (zombieRow + 1) * CELL_H - STAND.bottomGap;
+        const bottom = this.board.top + (zombieRow + 1) * this.cellH - STAND.bottomGap;
         const y = bottom - def.height / 2;
 
-        const zombie = new Zombie(this, id, zombieRow, BOARD.right + 40, y);
+        const zombie = new Zombie(this, id, zombieRow, this.board.right + 40, y, this.board.left);
 
         // На выбранной сложности зомби крепче/слабее и идут быстрее/медленнее
         if (!this.isTutorial)
@@ -963,9 +1071,9 @@ export class Game extends Scene
         }).setOrigin(0.5).setDepth(75);
 
         // Подсветка ряда, в который нужно сажать (появляется не на всех шагах)
-        const rowY = BOARD.top + CELL_H * 2.5;
+        const rowY = this.board.top + this.cellH * 2.5;
         this.tutorialRowRect = this.add.rectangle(
-            (BOARD.left + BOARD.right) / 2, rowY, BOARD.right - BOARD.left, CELL_H,
+            (this.board.left + this.board.right) / 2, rowY, this.board.right - this.board.left, this.cellH,
             0xffe95c, 0.22
         ).setDepth(15).setVisible(false);
 
@@ -1005,8 +1113,8 @@ export class Game extends Scene
             return;
         }
 
-        const rowY = BOARD.top + CELL_H * (row + 0.5);
-        this.tutorialRowRect.setPosition((BOARD.left + BOARD.right) / 2, rowY).setVisible(true);
+        const rowY = this.board.top + this.cellH * (row + 0.5);
+        this.tutorialRowRect.setPosition((this.board.left + this.board.right) / 2, rowY).setVisible(true);
     }
 
     // Выпустить зомби-задание в заданном ряду и запомнить его

@@ -46,15 +46,17 @@ export class LevelSelect extends Scene
                 return {
                     title: `Уровень ${index + 1}`,
                     name: isOpen ? level.name : 'Закрыто',
-                    line: isOpen ? `Волн: ${level.waves.length}` : 'Пройди прошлый уровень',
+                    line: isOpen
+                        ? (level.bridges ? `Мостов: ${level.bridges.length} · Волн: ${level.waves.length}` : `Волн: ${level.waves.length}`)
+                        : 'Пройди прошлый уровень',
                     open: isOpen,
                     onPick: () => this.scene.start('Game', { level: index })
                 };
             })
         ];
 
-        // В одном ряду не больше четырёх карточек
-        const perRow = 4;
+        // В одном ряду не больше пяти карточек (обучение и 9 уровней — два ряда по пять)
+        const perRow = 5;
         const cardW = 200;
         const cardH = 164;
         const gap = 16;

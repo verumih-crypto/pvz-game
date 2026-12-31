@@ -1,7 +1,7 @@
 // Уровни игры: какие растения доступны и какие волны зомби идут.
 // Открытые уровни хранятся в памяти браузера (localStorage).
 
-import { PlantId, ZombieId } from './settings';
+import { PlantId, ZombieId, MapId } from './settings';
 
 // Волна зомби: кто идёт, как часто и сколько ждать перед ней
 export type ZombieWave = {
@@ -13,9 +13,6 @@ export type ZombieWave = {
     pauseBefore: number;
 };
 
-// Какая картинка-фон у уровня: обычный двор или Древний Египет
-export type MapId = 'lawn' | 'egypt';
-
 // Описание одного уровня
 export type LevelDef = {
     // Название уровня для выбора уровней
@@ -26,6 +23,9 @@ export type LevelDef = {
     plants: PlantId[];
     // Волны зомби по порядку
     waves: ZombieWave[];
+    // Только для пиратской карты: ряды, в которых через воду перекинут мост.
+    // По воде без моста не посадить растение и не пройти зомби.
+    bridges?: number[];
 };
 
 // Все уровни игры. Первый открыт всегда, следующие — после победы на прошлом.
@@ -199,6 +199,123 @@ export const LEVELS: LevelDef[] = [
             {
                 order: ['zombie', 'zombie-cone', 'zombie', 'zombie'],
                 interval: 7500,
+                pauseBefore: 8000
+            },
+            {
+                order: ['zombie-cone', 'zombie', 'zombie-bucket', 'zombie-cone'],
+                interval: 7000,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie', 'zombie-cone'],
+                interval: 6500,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone'],
+                interval: 6000,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket'],
+                interval: 5500,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone'],
+                interval: 5200,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-bucket', 'zombie-cone'],
+                interval: 5000,
+                pauseBefore: 10500
+            }
+        ]
+    },
+    {
+        // Уровень 7: пиратская карта, мост только посередине — зомби идут в один ряд
+        name: 'Пиратская бухта',
+        map: 'pirate',
+        bridges: [2],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage'],
+        waves: [
+            {
+                order: ['zombie', 'zombie'],
+                interval: 8500,
+                pauseBefore: 8000
+            },
+            {
+                order: ['zombie', 'zombie-cone', 'zombie'],
+                interval: 8000,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone'],
+                interval: 7500,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie'],
+                interval: 7000,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone'],
+                interval: 6500,
+                pauseBefore: 11000
+            }
+        ]
+    },
+    {
+        // Уровень 8: два моста — через второй и четвёртый ряды
+        name: 'Два моста',
+        map: 'pirate',
+        bridges: [1, 3],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce'],
+        waves: [
+            {
+                order: ['zombie', 'zombie', 'zombie'],
+                interval: 8000,
+                pauseBefore: 8000
+            },
+            {
+                order: ['zombie-cone', 'zombie', 'zombie-cone'],
+                interval: 8000,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie', 'zombie-bucket', 'zombie-cone', 'zombie'],
+                interval: 7500,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone'],
+                interval: 7000,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone'],
+                interval: 6500,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket'],
+                interval: 6000,
+                pauseBefore: 11000
+            }
+        ]
+    },
+    {
+        // Уровень 9: три моста — через первый, третий и пятый ряды; самое большое войско
+        name: 'Три моста',
+        map: 'pirate',
+        bridges: [0, 2, 4],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy'],
+        waves: [
+            {
+                order: ['zombie', 'zombie-cone', 'zombie'],
+                interval: 8000,
                 pauseBefore: 8000
             },
             {

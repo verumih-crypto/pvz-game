@@ -1,17 +1,45 @@
 // Все числа игры в одном месте: газон, солнце, растения, зомби.
 // Меняй здесь — игра поменяется сразу.
 
+// Карта уровня: обычный двор, Древний Египет или Пиратские моря
+// (на пиратской карте посередине вода, через неё перекинуты мосты)
+export type MapId = 'lawn' | 'egypt' | 'pirate';
+
+// Прямоугольник сетки 9 × 5 на экране игры (1200 × 519)
+export type BoardRect = {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+    cols: number;
+    rows: number;
+};
+
 // Границы газона на картинке двора (замерены по самому газону: 1200 × 519)
-export const BOARD = {
+export const BOARD: BoardRect = {
     left: 337,
     top: 148,
     right: 759,
     bottom: 427,
     cols: 9,
     rows: 5
+};
+
+// Где сетка 9 × 5 лежит на каждой карте
+// (на пиратской: 5 клеток на левом корабле, 3 клетки воды и 1 клетка на правом корабле)
+export const BOARDS: Record<MapId, BoardRect> = {
+    lawn: BOARD,
+    egypt: BOARD,
+    pirate: { left: 314, top: 124, right: 782, bottom: 421, cols: 9, rows: 5 }
+};
+
+// Колонки с водой на пиратской карте (считая с нуля)
+export const WATER = {
+    from: 5,
+    to: 7
 } as const;
 
-// Ширина и высота одной клетки газона
+// Ширина и высота одной клетки газона (для обычного поля)
 export const CELL_W = (BOARD.right - BOARD.left) / BOARD.cols;
 export const CELL_H = (BOARD.bottom - BOARD.top) / BOARD.rows;
 
@@ -126,10 +154,13 @@ export const STAND = {
     bottomGap: 5
 } as const;
 
-// Центр клетки газона по её номеру (колонка и ряд считаются с нуля)
-export function cellCenter(col: number, row: number) {
+// Центр клетки по её номеру (колонка и ряд считаются с нуля)
+// board — сетка нужной карты (по умолчанию обычный двор)
+export function cellCenter(col: number, row: number, board: BoardRect = BOARD) {
+    const w = (board.right - board.left) / board.cols;
+    const h = (board.bottom - board.top) / board.rows;
     return {
-        x: BOARD.left + CELL_W * (col + 0.5),
-        y: BOARD.top + CELL_H * (row + 0.5)
+        x: board.left + w * (col + 0.5),
+        y: board.top + h * (row + 0.5)
     };
 }

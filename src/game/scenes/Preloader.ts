@@ -36,6 +36,7 @@ export class Preloader extends Scene
         this.load.setPath('assets');
         this.load.image('lawn', 'lawn.png');
         this.load.image('egypt', 'egypt.webp');
+        this.load.image('pirate', 'pirate.png');
 
         // Растения
         this.load.image('sunflower', 'sunflower.png');
@@ -60,7 +61,29 @@ export class Preloader extends Scene
         this.createSunTexture();
         this.createPeaTexture();
         this.createCabbageTexture();
+        this.createPirateBackground();
         this.scene.start('MainMenu');
+    }
+
+    // Фон пиратской карты: картинка 1000 × 389 растягивается на экран 1200 × 519.
+    // Чтобы сетка 9 × 5 легла ровно на доски и не залезала под карточки,
+    // продолжаем нижний край карты вниз (до высоты 430) — так сетка аккуратно ложится на доски.
+    private createPirateBackground ()
+    {
+        const source = this.textures.get('pirate').getSourceImage() as HTMLImageElement;
+        const w = source.naturalWidth;
+        const h = source.naturalHeight;
+        const extra = 41;
+
+        const texture = this.textures.createCanvas('pirate-bg', w, h + extra);
+        if (!texture) return;
+
+        const ctx = texture.context;
+        ctx.drawImage(source, 0, 0);
+
+        // Нижнюю полоску карты растягиваем вниз — шва почти не видно
+        ctx.drawImage(source, 0, h - 10, w, 10, 0, h, w, extra);
+        texture.refresh();
     }
 
     // Снаряд капусты: зелёный кочан. Рисуем кодом, картинка не нужна.
