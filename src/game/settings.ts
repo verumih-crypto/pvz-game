@@ -114,13 +114,16 @@ export const PLANTS: Record<PlantId, { name: string; texture: string; cost: numb
     // Горячая картошка: одноразовая. Сразу растапливает весь лёд у растений в 3×3 клетках
     // вокруг себя, потом сама тает и исчезает (нужна в Ледяной пещере против ветра)
     hotpotato: { name: 'Горячая картошка', texture: 'hot-potato', cost: 0, hp: 60, height: 34, recharge: 8000 },
-    // Сахарная слива: кидает снежки — зомби получает немного урона
+    // Сахарная слива (холодное растение, не мёрзнет): кидает снежки — зомби получает немного урона
     // и на время становится вдвое медленнее (нужна в Ледяной пещере)
     sugarplum: { name: 'Сахарная слива', texture: 'sugar-plum', cost: 125, hp: 60, height: 56, recharge: 7500 },
     // Вонючка: одноразовая. Пышет зелёным газом вперёд в своём ряду и оглушает зомби,
     // после первого вздоха сразу исчезает
     stunion: { name: 'Вонючка', texture: 'stunion', cost: 75, hp: 60, height: 68, recharge: 8000 }
 };
+
+// Холодные растения: мороз им не страшен (холодный ветер их не замораживает)
+export const COLD_PLANTS: PlantId[] = ['icelettuce', 'sugarplum'];
 
 // Порядок карточек по умолчанию (полный список всех растений)
 export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail', 'hotpotato', 'sugarplum', 'stunion'];

@@ -1,5 +1,5 @@
 import { Scene, GameObjects } from 'phaser';
-import { COMBAT, FROST_WIND, PLANTS, PlantId } from '../settings';
+import { COLD_PLANTS, COMBAT, FROST_WIND, PLANTS, PlantId } from '../settings';
 import type { Zombie } from './Zombie';
 
 // Растение на газоне: само по себе растёт (подсолнух даёт солнце),
@@ -217,10 +217,10 @@ export class Plant
     }
 
     // Заморозить ещё на одну стадию (холодный ветер).
-    // Ледяной салат не мёрзнет: он сам ледяной
+    // Холодные растения (COLD_PLANTS) не мёрзнут: они сами ледяные
     addFreeze ()
     {
-        if (this.dead || this.id === 'icelettuce') return;
+        if (this.dead || COLD_PLANTS.includes(this.id)) return;
 
         this.freezeStage = Math.min(FROST_WIND.stages, this.freezeStage + 1);
         this.thawTimer = FROST_WIND.thawMs;
