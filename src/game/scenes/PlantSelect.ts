@@ -49,7 +49,9 @@ export class PlantSelect extends Scene
                 ? 'wild-west-bg'
                 : level.map === 'frost' && this.textures.exists('frost-bg')
                     ? 'frost-bg'
-                    : level.map;
+                    : level.map === 'lostcity' && this.textures.exists('lostcity-bg')
+                        ? 'lostcity-bg'
+                        : level.map;
         this.add.image(cx, this.scale.height / 2, bgKey)
             .setDisplaySize(this.scale.width, this.scale.height);
         this.add.rectangle(cx, this.scale.height / 2, this.scale.width, this.scale.height, 0x000000, 0.6);

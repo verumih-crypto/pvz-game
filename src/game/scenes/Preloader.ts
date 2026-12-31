@@ -39,6 +39,7 @@ export class Preloader extends Scene
         this.load.image('pirate', 'pirate.png');
         this.load.image('wildwest', 'wild-west.png');
         this.load.image('frost', 'frost-caves.png');
+        this.load.image('lostcity', 'lost-city.png');
 
         // Растения
         this.load.image('sunflower', 'sunflower.png');
@@ -76,6 +77,7 @@ export class Preloader extends Scene
         this.createPirateBackground();
         this.createWildWestBackground();
         this.createFrostBackground();
+        this.createLostCityBackground();
         this.createMinecartTexture();
         this.scene.start('MainMenu');
     }
@@ -139,6 +141,28 @@ export class Preloader extends Scene
         ctx.drawImage(source, 0, 0);
 
         // Нижнюю полоску льда и снега растягиваем вниз — шва почти не видно
+        ctx.drawImage(source, 0, h - 10, w, 10, 0, h, w, extra);
+        texture.refresh();
+    }
+
+    // Фон Затерянного города: картинка 1200 × 467 растягивается на экран 1200 × 519.
+    // Чтобы сетка легла ровно на каменные плиты, продолжаем нижний край карты вниз
+    // (до высоты 519) — так же, как на Диком Западе.
+    private createLostCityBackground ()
+    {
+        const source = this.textures.get('lostcity').getSourceImage() as HTMLImageElement;
+        const w = source.naturalWidth;
+        const h = source.naturalHeight;
+        const extra = 519 - h;
+        if (extra <= 0) return;
+
+        const texture = this.textures.createCanvas('lostcity-bg', w, h + extra);
+        if (!texture) return;
+
+        const ctx = texture.context;
+        ctx.drawImage(source, 0, 0);
+
+        // Нижнюю полоску карты (листва и камни) растягиваем вниз — шва почти не видно
         ctx.drawImage(source, 0, h - 10, w, 10, 0, h, w, extra);
         texture.refresh();
     }

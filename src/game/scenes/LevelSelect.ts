@@ -53,7 +53,9 @@ export class LevelSelect extends Scene
                                 ? `Рельс: ${level.rails.length} · Волн: ${level.waves.length}`
                                 : level.map === 'frost'
                                     ? `Ветер: раз в 2 мин · Волн: ${level.waves.length}`
-                                    : `Волн: ${level.waves.length}`)
+                                    : level.sunTiles
+                                        ? `Солнечные клетки · Волн: ${level.waves.length}`
+                                        : `Волн: ${level.waves.length}`)
                         : 'Пройди прошлый уровень',
                     open: isOpen,
                     onPick: () => level.pickPlants
@@ -63,9 +65,9 @@ export class LevelSelect extends Scene
             })
         ];
 
-        // В одном ряду не больше шести карточек (обучение и 15 уровней — 6 + 6 + 4)
-        const perRow = 6;
-        const cardW = 186;
+        // В одном ряду не больше семи карточек (обучение и 18 уровней — 7 + 7 + 5)
+        const perRow = 7;
+        const cardW = 150;
         const cardH = 120;
         const gap = 10;
         const rowY = [148, 276, 404];

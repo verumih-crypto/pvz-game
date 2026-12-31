@@ -31,7 +31,21 @@ export type LevelDef = {
     // Только для карты Дикого Запада: колонки, по которым сверху вниз идут рельсы
     // с вагонетками (не больше двух — см. MAX_RAILS в settings.ts).
     rails?: number[];
+    // Только для Затерянного города: солнечные клетки (светлые плиты).
+    // Если посадить на такую клетку растение, она сама даёт солнце, как подсолнух.
+    sunTiles?: { col: number; row: number }[];
 };
+
+// Солнечные клетки Затерянного города: все светлые плиты поля 9 × 5
+// (на карте они чередуются с тёмными, как шахматка)
+export const SUN_TILES: { col: number; row: number }[] = [];
+for (let row = 0; row < 5; row++)
+{
+    for (let col = 0; col < 9; col++)
+    {
+        if ((col + row) % 2 === 1) SUN_TILES.push({ col, row });
+    }
+}
 
 // Все уровни игры. Первый открыт всегда, следующие — после победы на прошлом.
 export const LEVELS: LevelDef[] = [
@@ -620,6 +634,142 @@ export const LEVELS: LevelDef[] = [
             },
             {
                 order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone'],
+                interval: 5000,
+                pauseBefore: 10000
+            }
+        ]
+    },
+    {
+        // Уровень 16: Затерянный город. Светлые плиты — солнечные: посаженное на них
+        // растение заставляет клетку давать солнце
+        name: 'Затерянный город',
+        map: 'lostcity',
+        pickPlants: true,
+        sunTiles: SUN_TILES,
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail'],
+        waves: [
+            {
+                order: ['zombie', 'zombie'],
+                interval: 8500,
+                pauseBefore: 8000
+            },
+            {
+                order: ['zombie', 'zombie-cone', 'zombie'],
+                interval: 8000,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-cone', 'zombie', 'zombie-bucket', 'zombie-cone'],
+                interval: 7500,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie', 'zombie-cone'],
+                interval: 7000,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie'],
+                interval: 6500,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie', 'zombie-cone', 'zombie-bucket'],
+                interval: 6000,
+                pauseBefore: 11000
+            }
+        ]
+    },
+    {
+        // Уровень 17: солнечных плит столько же, а зомби больше
+        name: 'Храм солнца',
+        map: 'lostcity',
+        pickPlants: true,
+        sunTiles: SUN_TILES,
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail'],
+        waves: [
+            {
+                order: ['zombie', 'zombie', 'zombie'],
+                interval: 8000,
+                pauseBefore: 8000
+            },
+            {
+                order: ['zombie-cone', 'zombie', 'zombie-cone'],
+                interval: 8000,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie', 'zombie-cone', 'zombie-bucket', 'zombie', 'zombie-cone'],
+                interval: 7500,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie', 'zombie-cone'],
+                interval: 7000,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie', 'zombie-cone'],
+                interval: 6500,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-bucket', 'zombie', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie'],
+                interval: 6000,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket'],
+                interval: 5500,
+                pauseBefore: 10500
+            }
+        ]
+    },
+    {
+        // Уровень 18: самое большое войско Затерянного города
+        name: 'Золотые сокровища',
+        map: 'lostcity',
+        pickPlants: true,
+        sunTiles: SUN_TILES,
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail'],
+        waves: [
+            {
+                order: ['zombie', 'zombie-cone', 'zombie'],
+                interval: 8000,
+                pauseBefore: 8000
+            },
+            {
+                order: ['zombie-cone', 'zombie', 'zombie-bucket', 'zombie-cone'],
+                interval: 7000,
+                pauseBefore: 10000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie', 'zombie-cone'],
+                interval: 6500,
+                pauseBefore: 10000
+            },
+            {
+                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone'],
+                interval: 6000,
+                pauseBefore: 10000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie'],
+                interval: 5800,
+                pauseBefore: 10000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie'],
+                interval: 5500,
+                pauseBefore: 10000
+            },
+            {
+                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket'],
+                interval: 5200,
+                pauseBefore: 10000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket'],
                 interval: 5000,
                 pauseBefore: 10000
             }

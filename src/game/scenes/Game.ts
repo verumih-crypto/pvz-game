@@ -73,6 +73,11 @@ export class Game extends Scene
 
     // Где на экране лежит сетка 9 × 5 для карты текущего уровня и размер её клетки
     private board: BoardRect = BOARD;
+
+    // Затерянный город: солнечные клетки (ключ «колонка,ряд») и таймеры солнца
+    // для растений, посаженных на них
+    private sunTiles: Set<string> = new Set();
+    private tileSunTimers: Map<Plant, number> = new Map();
     private cellW = CELL_W;
     private cellH = CELL_H;
 
@@ -213,6 +218,10 @@ export class Game extends Scene
         this.mowers = [];
         this.wind = null;
         this.windNextRow = 0;
+
+        // Затерянный город: запоминаем солнечные клетки (светлые плиты поля)
+        this.sunTiles = new Set((this.level.sunTiles ?? []).map((tile) => `${tile.col},${tile.row}`));
+        this.tileSunTimers.clear();
         this.waveIndex = -1;
         this.waveSpawned = 0;
         this.allSpawned = false;
@@ -230,7 +239,9 @@ export class Game extends Scene
                 ? 'wild-west-bg'
                 : this.level.map === 'frost' && this.textures.exists('frost-bg')
                     ? 'frost-bg'
-                    : this.level.map;
+                    : this.level.map === 'lostcity' && this.textures.exists('lostcity-bg')
+                        ? 'lostcity-bg'
+                        : this.level.map;
         this.add.image(this.scale.width / 2, this.scale.height / 2, backgroundKey)
             .setDisplaySize(this.scale.width, this.scale.height);
 
@@ -238,6 +249,7 @@ export class Game extends Scene
         this.drawRails();
         this.createCarts();
         this.drawGrid();
+        this.drawSunTiles();
         this.createMowers();
         this.createHighlight();
         this.createSunCounter();
@@ -314,6 +326,23 @@ export class Game extends Scene
                 );
             }
         }
+    }
+
+    // Затерянный город: солнечные клетки подсвечиваем тёплым золотым цветом,
+    // чтобы было видно, куда сажать растение для лишнего солнца
+    private drawSunTiles ()
+    {
+        if (!this.sunTiles.size) return;
+
+        const g = this.add.graphics().setDepth(9);
+        this.level.sunTiles?.forEach((tile) => {
+            const x = this.board.left + tile.col * this.cellW;
+            const y = this.board.top + tile.row * this.cellH;
+            g.fillStyle(0xffe46b, 0.14);
+            g.fillRect(x + 2, y + 2, this.cellW - 4, this.cellH - 4);
+            g.lineStyle(2, 0xffe46b, 0.6);
+            g.strokeRect(x + 2, y + 2, this.cellW - 4, this.cellH - 4);
+        });
     }
 
     // Мосты через воду: дощатый настил в тех рядах, где они есть (только пиратская карта)
@@ -1723,6 +1752,52 @@ export class Game extends Scene
         });
     }
 
+    // Затерянный город: если на солнечной клетке стоит растение,
+    // клетка сама даёт солнце, как подсолнух
+    private updateSunTiles (delta: number)
+    {
+        if (!this.sunTiles.size) return;
+
+        // Убираем из памяти погибшие растения
+        this.tileSunTimers.forEach((_, plant) => {
+            if (plant.isDead) this.tileSunTimers.delete(plant);
+        });
+
+        this.plants.forEach((plant) => {
+            // Картошка делит клетку с другим растением — она солнце не включает
+            if (plant.isDead || plant.inCart || plant.id === 'hotpotato') return;
+            if (!this.sunTiles.has(`${plant.col},${plant.row}`)) return;
+
+            const timer = (this.tileSunTimers.get(plant) ?? COMBAT.firstSunDelay) - delta;
+            if (timer > 0)
+            {
+                this.tileSunTimers.set(plant, timer);
+                return;
+            }
+
+            this.tileSunTimers.set(plant, COMBAT.sunInterval);
+            this.tileSun(plant);
+        });
+    }
+
+    // Солнечная клетка дала солнце: над плитой вспыхивает золотой блик и появляется солнце
+    private tileSun (plant: Plant)
+    {
+        const x = this.board.left + (plant.col + 0.5) * this.cellW;
+        const y = this.board.top + (plant.row + 0.5) * this.cellH;
+
+        const glow = this.add.circle(x, y, this.cellW * 0.35, 0xffe46b, 0.55).setDepth(24);
+        this.tweens.add({
+            targets: glow,
+            scale: 1.8,
+            alpha: 0,
+            duration: 420,
+            onComplete: () => glow.destroy()
+        });
+
+        this.giveSun(plant);
+    }
+
     // Подсолнух дал солнце
     private giveSun (plant: Plant)
     {
@@ -2202,6 +2277,9 @@ export class Game extends Scene
                 () => this.giveSun(plant)
             );
         });
+
+        // 1а. Затерянный город: солнечные клетки под растениями дают солнце
+        this.updateSunTiles(delta);
 
         // 1б. Картошка-мина: ждёт зомби и взрывается
         this.checkMines();
