@@ -1036,6 +1036,42 @@ export class Game extends Scene
         }
     }
 
+    // Подмёрзшее растение справа, по которому можно стрелять, чтобы растопить лёд.
+    // Это умеют только стреляющие растения: горохострел, капуста и электрохвост
+    private hasChilledPlantAhead (plant: Plant): boolean
+    {
+        if (plant.id !== 'peashooter' && plant.id !== 'cabbage' && plant.id !== 'zaptail') return false;
+
+        return this.plants.some((other) => {
+            if (other === plant || !other.isChilled) return false;
+            // Электрохвост бьёт в своём и соседнем ряду, остальные — только в своём
+            if (plant.id === 'zaptail')
+            {
+                if (Math.abs(other.row - plant.row) > 1) return false;
+            }
+            else if (other.row !== plant.row) return false;
+            return other.sprite.x > plant.sprite.x;
+        });
+    }
+
+    // Свой выстрел попал в подмёрзшее растение — лёд трескается на одну стадию
+    private thawPlant (plant: Plant, x: number, y: number)
+    {
+        if (!plant.thawOne()) return;
+
+        // Ледяные брызги на месте попадания
+        const shard = this.add.circle(x, y, 10, 0xbfefff, 0.85).setDepth(45);
+        this.tweens.add({
+            targets: shard,
+            scale: 2,
+            alpha: 0,
+            duration: 220,
+            onComplete: () => shard.destroy()
+        });
+
+        playSound('crack');
+    }
+
     // Картошка-мина: если готовый зомби подошёл близко — взрыв
     private checkMines ()
     {
@@ -1220,21 +1256,53 @@ export class Game extends Scene
             if (!first || zombie.sprite.x < first.sprite.x) first = zombie;
         }
 
-        if (!first) return;
+        // Ближе зомби (или вместо него) подмёрзшее растение — молния растапливает лёд
+        let iceTarget: Plant | null = null;
+        for (const other of this.plants)
+        {
+            if (other === plant || !other.isChilled) continue;
+            if (Math.abs(other.row - plant.row) > 1) continue;
+            if (other.sprite.x <= plant.sprite.x) continue;
+            if (first && other.sprite.x >= first.sprite.x) continue;
+            if (!iceTarget || other.sprite.x < iceTarget.sprite.x) iceTarget = other;
+        }
 
+        if (!first && !iceTarget) return;
+
+        if (iceTarget)
+        {
+            this.thawPlant(iceTarget, iceTarget.sprite.x, iceTarget.sprite.y - 10);
+            this.drawBolt(plant.sprite.x, plant.sprite.y - 18, iceTarget.sprite.x, iceTarget.sprite.y, null);
+
+            // Растение чуть вздрагивает от разряда
+            const hitX0 = plant.sprite.x;
+            this.tweens.add({
+                targets: plant.sprite,
+                x: hitX0 + 3,
+                duration: 60,
+                yoyo: true,
+                onComplete: () => plant.sprite.setX(hitX0)
+            });
+
+            playSound('zap');
+            return;
+        }
+
+        // Дальше точно есть зомби-цель (иначе бы мы вышли выше)
+        const target = first as Zombie;
         const startX = plant.sprite.x;
         const startY = plant.sprite.y - 18;
-        const hitX = first.sprite.x;
-        const hitY = first.sprite.y;
+        const hitX = target.sprite.x;
+        const hitY = target.sprite.y;
 
-        first.takeDamage(COMBAT.zapDamage);
+        target.takeDamage(COMBAT.zapDamage);
 
         // Молния перескакивает на одного зомби рядом с первым
         let second: Zombie | null = null;
         let bestDist: number = COMBAT.zapChainRange;
         for (const zombie of this.zombies)
         {
-            if (zombie === first || zombie.isDead) continue;
+            if (zombie === target || zombie.isDead) continue;
             const dist = Math.hypot(zombie.sprite.x - hitX, zombie.sprite.y - hitY);
             if (dist > bestDist) continue;
             bestDist = dist;
@@ -1414,10 +1482,21 @@ export class Game extends Scene
         }
 
         if (!goal) return;
+
+        // Ближе зомби (или вместо него) подмёрзшее растение — кочан летит в него и разбивает лёд
+        let iceTarget: Plant | null = null;
+        for (const other of this.plants)
+        {
+            if (other === plant || !other.isChilled || other.row !== plant.row) continue;
+            if (other.sprite.x <= plant.sprite.x) continue;
+            if (other.sprite.x >= goal.sprite.x) continue;
+            if (!iceTarget || other.sprite.x < iceTarget.sprite.x) iceTarget = other;
+        }
+
         const fromX = plant.sprite.x + plant.sprite.displayWidth * 0.2;
         const fromY = plant.sprite.y - 26;
-        const toX = goal.sprite.x;
-        const toY = goal.sprite.y + 6;
+        const toX = iceTarget ? iceTarget.sprite.x : goal.sprite.x;
+        const toY = iceTarget ? iceTarget.sprite.y : goal.sprite.y + 6;
         const arc = 110;
 
         const sprite = this.add.image(fromX, fromY, 'cabbage-ball').setDepth(50);
@@ -1439,7 +1518,8 @@ export class Game extends Scene
             onComplete: () => {
                 if (sprite.active)
                 {
-                    this.splashCabbage(toX, toY, plant.row);
+                    if (iceTarget) this.thawPlant(iceTarget, toX, toY);
+                    else this.splashCabbage(toX, toY, plant.row);
                     sprite.destroy();
                 }
                 this.cabbages = this.cabbages.filter((c) => c !== sprite);
@@ -1910,7 +1990,7 @@ export class Game extends Scene
         this.plants.forEach((plant) => {
             // Боп-чой бьёт только того, кто рядом; колючка — того, кто идёт по её клетке;
             // пружинный боб — того, кто подошёл вплотную; остальные — зомби справа в своём ряду
-            const hasZombieAhead = plant.id === 'bopchoy'
+            const zombieAhead = plant.id === 'bopchoy'
                 ? this.zombies.some((zombie) => {
                     if (zombie.isDead || zombie.row !== plant.row) return false;
                     const dist = zombie.sprite.x - plant.sprite.x;
@@ -1937,6 +2017,9 @@ export class Game extends Scene
                         : this.zombies.some(
                             (zombie) => zombie.row === plant.row && zombie.sprite.x > plant.sprite.x
                         );
+
+            // Стреляющие растения бьют и по своему подмёрзшему растению, чтобы растопить лёд
+            const hasZombieAhead = zombieAhead || this.hasChilledPlantAhead(plant);
 
             plant.update(
                 delta,
@@ -2006,7 +2089,20 @@ export class Game extends Scene
                 return pea.sprite.x >= zombie.sprite.x - half && pea.sprite.x <= zombie.sprite.x + half;
             });
 
-            if (hitZombie)
+            // Подмёрзшее растение на пути: горошина разбивает лёд на одну стадию
+            const hitPlant = this.plants.find((plant) => {
+                if (plant.row !== pea.row || !plant.isChilled) return false;
+                const half = plant.sprite.displayWidth * 0.4;
+                return pea.sprite.x >= plant.sprite.x - half && pea.sprite.x <= plant.sprite.x + half;
+            });
+
+            // Если на пути и зомби, и растение подо льдом — бьём то, что левее
+            if (hitPlant && (!hitZombie || hitPlant.sprite.x < hitZombie.sprite.x))
+            {
+                this.thawPlant(hitPlant, pea.sprite.x, pea.sprite.y);
+                pea.destroy();
+            }
+            else if (hitZombie)
             {
                 hitZombie.takeDamage(COMBAT.peaDamage);
                 pea.destroy();

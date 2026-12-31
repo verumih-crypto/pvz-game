@@ -208,14 +208,33 @@ export class Plant
         });
     }
 
-    // Заморозить ещё на одну стадию (холодный ветер)
+    // Заморозить ещё на одну стадию (холодный ветер).
+    // Ледяной салат не мёрзнет: он сам ледяной
     addFreeze ()
     {
-        if (this.dead) return;
+        if (this.dead || this.id === 'icelettuce') return;
 
         this.freezeStage = Math.min(FROST_WIND.stages, this.freezeStage + 1);
         this.thawTimer = FROST_WIND.thawMs;
         this.refreshFreezeView();
+    }
+
+    // Пока растение подмёрзло (лёд есть, но ещё не насмерть) — его можно размораживать выстрелами
+    get isChilled ()
+    {
+        return !this.dead && this.freezeStage > 0;
+    }
+
+    // Растение попало под выстрел своих — лёд трескается на одну стадию.
+    // Возвращает true, если лёд действительно снялся
+    thawOne ()
+    {
+        if (this.dead || this.freezeStage <= 0) return false;
+
+        this.freezeStage -= 1;
+        this.thawTimer = FROST_WIND.thawMs;
+        this.refreshFreezeView();
+        return true;
     }
 
     // Замёрзло ли растение полностью (тогда оно ничего не делает)
