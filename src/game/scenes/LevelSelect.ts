@@ -101,11 +101,17 @@ export class LevelSelect extends Scene
             }
         });
 
-        // Назад в главное меню
-        const back = this.add.text(this.scale.width / 2, this.scale.height - 24, 'Назад в меню', {
-            fontFamily: 'Arial', fontSize: 20, color: '#ffffff',
-            stroke: '#000000', strokeThickness: 5
-        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+        // Назад в главное меню (кнопка с подложкой — удобно нажимать пальцем)
+        const back = this.add.container(this.scale.width / 2, this.scale.height - 30);
+        const backBg = this.add.rectangle(0, 0, 260, 44, 0x6b4423, 0.95).setStrokeStyle(3, 0xd9a441);
+        const backText = this.add.text(0, 0, 'Назад в меню', {
+            fontFamily: 'Arial Black', fontSize: 20, color: '#ffe95c',
+            stroke: '#3b2b00', strokeThickness: 4
+        }).setOrigin(0.5);
+
+        back.add([backBg, backText]);
+        back.setSize(260, 44);
+        back.setInteractive({ useHandCursor: true });
 
         back.on('pointerdown', () => {
             this.scene.start('MainMenu');

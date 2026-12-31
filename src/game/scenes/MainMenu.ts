@@ -1,4 +1,5 @@
 import { Scene, GameObjects } from 'phaser';
+import { enterFullscreenOnTouch } from '../mobile';
 
 // Главное меню: газон на фоне, название игры и подсказка «нажми».
 export class MainMenu extends Scene
@@ -14,6 +15,9 @@ export class MainMenu extends Scene
 
     create ()
     {
+        // На телефоне убираем меню по долгому нажатию
+        this.input.mouse?.disableContextMenu();
+
         // Газон на весь экран
         this.background = this.add.image(this.scale.width / 2, this.scale.height / 2, 'lawn');
 
@@ -52,6 +56,9 @@ export class MainMenu extends Scene
         const openSettings = () => this.scene.start('Settings', { from: 'MainMenu' });
         settingsBg.on('pointerdown', openSettings);
         settingsText.on('pointerdown', openSettings);
+
+        // На телефоне первое касание разворачивает игру на весь экран
+        this.input.once('pointerdown', () => enterFullscreenOnTouch());
 
         this.input.once('pointerdown', (pointer: { x: number; y: number }) => {
             // Щелчок по кнопке настроек обработан выше — он не открывает выбор уровней

@@ -115,6 +115,9 @@ export class Game extends Scene
 
     create ()
     {
+        // На телефоне убираем меню по долгому нажатию
+        this.input.mouse?.disableContextMenu();
+
         // Запоминаем уровень, чтобы перезапуск после поражения начал его же
         this.registry.set('level', this.levelIndex);
         this.registry.set('tutorial', this.isTutorial);
