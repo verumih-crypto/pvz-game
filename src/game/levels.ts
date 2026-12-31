@@ -28,6 +28,9 @@ export type LevelDef = {
     // Только для пиратской карты: ряды, в которых через воду перекинут мост.
     // По воде без моста не посадить растение и не пройти зомби.
     bridges?: number[];
+    // Только для карты Дикого Запада: колонки, по которым сверху вниз идут рельсы
+    // с вагонетками (не больше двух — см. MAX_RAILS в settings.ts).
+    rails?: number[];
 };
 
 // Все уровни игры. Первый открыт всегда, следующие — после победы на прошлом.
@@ -352,6 +355,141 @@ export const LEVELS: LevelDef[] = [
                 order: ['zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-bucket', 'zombie-cone'],
                 interval: 5000,
                 pauseBefore: 10500
+            }
+        ]
+    },
+    {
+        // Уровень 10: карта Дикого Запада, одна рельса с вагонеткой — привыкаем к ней
+        name: 'Дикий Запад',
+        map: 'wildwest',
+        pickPlants: true,
+        rails: [2],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'spikeweed', 'springbean'],
+        waves: [
+            {
+                order: ['zombie', 'zombie'],
+                interval: 8500,
+                pauseBefore: 8000
+            },
+            {
+                order: ['zombie', 'zombie-cone', 'zombie'],
+                interval: 8000,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-cone', 'zombie', 'zombie-bucket', 'zombie-cone'],
+                interval: 7500,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie', 'zombie-cone'],
+                interval: 7000,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie'],
+                interval: 6500,
+                pauseBefore: 11000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie', 'zombie-cone', 'zombie-bucket'],
+                interval: 6000,
+                pauseBefore: 11000
+            }
+        ]
+    },
+    {
+        // Уровень 11: две рельсы с вагонетками — можно возить растения по двум колонкам
+        name: 'Две вагонетки',
+        map: 'wildwest',
+        pickPlants: true,
+        rails: [2, 6],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'cherrypop'],
+        waves: [
+            {
+                order: ['zombie', 'zombie', 'zombie'],
+                interval: 8000,
+                pauseBefore: 8000
+            },
+            {
+                order: ['zombie-cone', 'zombie', 'zombie-cone'],
+                interval: 8000,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie', 'zombie-cone', 'zombie-bucket', 'zombie', 'zombie-cone'],
+                interval: 7500,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie', 'zombie-cone'],
+                interval: 7000,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie', 'zombie-cone'],
+                interval: 6500,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-bucket', 'zombie', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie'],
+                interval: 6000,
+                pauseBefore: 10500
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket'],
+                interval: 5500,
+                pauseBefore: 10500
+            }
+        ]
+    },
+    {
+        // Уровень 12: самое большое войско Дикого Запада, две рельсы и все растения
+        name: 'Последний поезд',
+        map: 'wildwest',
+        pickPlants: true,
+        rails: [1, 6],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop'],
+        waves: [
+            {
+                order: ['zombie', 'zombie-cone', 'zombie'],
+                interval: 8000,
+                pauseBefore: 8000
+            },
+            {
+                order: ['zombie-cone', 'zombie', 'zombie-bucket', 'zombie-cone'],
+                interval: 7000,
+                pauseBefore: 10000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie', 'zombie-cone'],
+                interval: 6500,
+                pauseBefore: 10000
+            },
+            {
+                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone'],
+                interval: 6000,
+                pauseBefore: 10000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie'],
+                interval: 5800,
+                pauseBefore: 10000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie'],
+                interval: 5500,
+                pauseBefore: 10000
+            },
+            {
+                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket'],
+                interval: 5200,
+                pauseBefore: 10000
+            },
+            {
+                order: ['zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket'],
+                interval: 5000,
+                pauseBefore: 10000
             }
         ]
     }

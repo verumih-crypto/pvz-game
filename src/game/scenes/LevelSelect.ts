@@ -47,7 +47,11 @@ export class LevelSelect extends Scene
                     title: `Уровень ${index + 1}`,
                     name: isOpen ? level.name : 'Закрыто',
                     line: isOpen
-                        ? (level.bridges ? `Мостов: ${level.bridges.length} · Волн: ${level.waves.length}` : `Волн: ${level.waves.length}`)
+                        ? (level.bridges
+                            ? `Мостов: ${level.bridges.length} · Волн: ${level.waves.length}`
+                            : level.rails
+                                ? `Рельс: ${level.rails.length} · Волн: ${level.waves.length}`
+                                : `Волн: ${level.waves.length}`)
                         : 'Пройди прошлый уровень',
                     open: isOpen,
                     onPick: () => level.pickPlants
@@ -57,12 +61,12 @@ export class LevelSelect extends Scene
             })
         ];
 
-        // В одном ряду не больше пяти карточек (обучение и 9 уровней — два ряда по пять)
+        // В одном ряду не больше пяти карточек (обучение и 12 уровней — три ряда по пять)
         const perRow = 5;
         const cardW = 200;
-        const cardH = 164;
-        const gap = 16;
-        const rowY = [176, 360];
+        const cardH = 120;
+        const gap = 14;
+        const rowY = [148, 276, 404];
 
         cards.forEach((card, index) => {
             const row = Math.floor(index / perRow);
@@ -80,21 +84,21 @@ export class LevelSelect extends Scene
                 .setStrokeStyle(4, isOpen ? 0xd9a441 : 0x666666);
             bg.setInteractive({ useHandCursor: isOpen });
 
-            this.add.text(x, y - 50, card.title, {
-                fontFamily: 'Arial Black', fontSize: 21, color: '#ffe95c',
-                stroke: '#3b2b00', strokeThickness: 5
+            this.add.text(x, y - 38, card.title, {
+                fontFamily: 'Arial Black', fontSize: 19, color: '#ffe95c',
+                stroke: '#3b2b00', strokeThickness: 4
             }).setOrigin(0.5);
 
             this.add.text(x, y - 6, card.name, {
-                fontFamily: 'Arial', fontSize: 18, color: isOpen ? '#ffffff' : '#aaaaaa',
+                fontFamily: 'Arial', fontSize: 16, color: isOpen ? '#ffffff' : '#aaaaaa',
                 stroke: '#000000', strokeThickness: 4,
-                align: 'center', wordWrap: { width: cardW - 20 }
+                align: 'center', wordWrap: { width: cardW - 16 }
             }).setOrigin(0.5);
 
-            this.add.text(x, y + 44, card.line, {
-                fontFamily: 'Arial', fontSize: 15, color: isOpen ? '#d6ff9e' : '#999999',
+            this.add.text(x, y + 36, card.line, {
+                fontFamily: 'Arial', fontSize: 13, color: isOpen ? '#d6ff9e' : '#999999',
                 stroke: '#000000', strokeThickness: 3,
-                align: 'center', wordWrap: { width: cardW - 20 }
+                align: 'center', wordWrap: { width: cardW - 16 }
             }).setOrigin(0.5);
 
             if (isOpen)

@@ -37,6 +37,7 @@ export class Preloader extends Scene
         this.load.image('lawn', 'lawn.png');
         this.load.image('egypt', 'egypt.webp');
         this.load.image('pirate', 'pirate.png');
+        this.load.image('wildwest', 'wild-west.png');
 
         // Растения
         this.load.image('sunflower', 'sunflower.png');
@@ -66,6 +67,8 @@ export class Preloader extends Scene
         this.createPeaTexture();
         this.createCabbageTexture();
         this.createPirateBackground();
+        this.createWildWestBackground();
+        this.createMinecartTexture();
         this.scene.start('MainMenu');
     }
 
@@ -88,6 +91,80 @@ export class Preloader extends Scene
         // Нижнюю полоску карты растягиваем вниз — шва почти не видно
         ctx.drawImage(source, 0, h - 10, w, 10, 0, h, w, extra);
         texture.refresh();
+    }
+
+    // Фон Дикого Запада: картинка 1200 × 467 растягивается на экран 1200 × 519.
+    // Чтобы сетка легла ровно на песчаные плиты и карта не обрывалась сверху экрана,
+    // продолжаем нижний край карты вниз (до высоты 519).
+    private createWildWestBackground ()
+    {
+        const source = this.textures.get('wildwest').getSourceImage() as HTMLImageElement;
+        const w = source.naturalWidth;
+        const h = source.naturalHeight;
+        const extra = 519 - h;
+        if (extra <= 0) return;
+
+        const texture = this.textures.createCanvas('wild-west-bg', w, h + extra);
+        if (!texture) return;
+
+        const ctx = texture.context;
+        ctx.drawImage(source, 0, 0);
+
+        // Нижнюю полоску карты (песок и доски) растягиваем вниз — шва почти не видно
+        ctx.drawImage(source, 0, h - 10, w, 10, 0, h, w, extra);
+        texture.refresh();
+    }
+
+    // Вагонетка на рельсах: деревянный ящик на колёсах с железными обручами.
+    // Рисуем кодом, картинка не нужна.
+    private createMinecartTexture ()
+    {
+        const w = 56;
+        const h = 36;
+        const g = this.make.graphics({ x: 0, y: 0 }, false);
+
+        // Колёса
+        g.fillStyle(0x1c1a18, 1);
+        g.fillCircle(16, 28, 7);
+        g.fillCircle(40, 28, 7);
+        g.fillStyle(0x2e2a26, 1);
+        g.fillCircle(16, 28, 5.5);
+        g.fillCircle(40, 28, 5.5);
+        g.fillStyle(0x9aa0a6, 1);
+        g.fillCircle(16, 28, 2.5);
+        g.fillCircle(40, 28, 2.5);
+
+        // Деревянный корпус
+        g.fillStyle(0x9a622e, 1);
+        g.fillRect(3, 8, 50, 17);
+        g.lineStyle(2, 0x6b4423, 1);
+        for (let x = 13; x <= 45; x += 11)
+        {
+            g.lineBetween(x, 11, x, 24);
+        }
+
+        // Железные обручи и днище
+        g.fillStyle(0x7c838c, 1);
+        g.fillRect(8, 7, 4, 19);
+        g.fillRect(44, 7, 4, 19);
+        g.fillStyle(0x5c626a, 1);
+        g.fillRect(1, 24, 54, 5);
+
+        // Верхний железный борт
+        g.fillStyle(0x6f757d, 1);
+        g.fillRect(0, 3, 56, 7);
+        g.fillStyle(0xb9c0c8, 1);
+        g.fillRect(0, 3, 56, 2);
+        g.lineStyle(2, 0x3d4248, 1);
+        g.strokeRect(0, 3, 56, 7);
+
+        // Заклёпки
+        g.fillStyle(0xd7dde3, 1);
+        g.fillCircle(10, 13, 1.6);
+        g.fillCircle(46, 13, 1.6);
+
+        g.generateTexture('minecart', w, h);
+        g.destroy();
     }
 
     // Снаряд капусты: зелёный кочан. Рисуем кодом, картинка не нужна.

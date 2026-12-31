@@ -7,8 +7,12 @@ export class Plant
 {
     readonly id: PlantId;
     readonly col: number;
-    readonly row: number;
+    // Ряд может меняться: растение в вагонетке ездит вместе с ней
+    row: number;
     readonly sprite: GameObjects.Image;
+
+    // Растение стоит в вагонетке на рельсах: зомби его не едят, оно ездит вместе с вагонеткой
+    inCart = false;
 
     hp: number;
 

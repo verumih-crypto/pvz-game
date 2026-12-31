@@ -1,6 +1,6 @@
 import { Scene } from 'phaser';
 import {
-    BOARD, BOARDS, BoardRect, WATER, CELL_W, CELL_H, SUN, CARD, SHOVEL, COMBAT, PLANTS, PLANT_SLOTS, PlantId,
+    BOARD, BOARDS, BoardRect, WATER, MAX_RAILS, CELL_W, CELL_H, SUN, CARD, SHOVEL, COMBAT, PLANTS, PLANT_SLOTS, PlantId,
     STAND, ZOMBIES, ZombieId, cellCenter
 } from '../settings';
 import { LEVELS, LevelDef, TUTORIAL, unlockLevel } from '../levels';
@@ -13,6 +13,21 @@ import { playSound } from '../sounds';
 
 // Сколько всего карточек растений может быть внизу (для места кнопки лопаты)
 const PLANT_ORDER_LENGTH = 9;
+
+// Высота картинки вагонетки (см. createMinecartTexture в Preloader.ts)
+const CART_HEIGHT = 36;
+
+// Вагонетка на рельсах (карта Дикого Запада): ездит по своей колонке сверху вниз
+// и может возить одно растение
+type Minecart = {
+    // Колонка рельсы
+    col: number;
+    // Ряд, в котором вагонетка стоит сейчас
+    row: number;
+    sprite: Phaser.GameObjects.Image;
+    // Растение внутри вагонетки (или null)
+    plant: Plant | null;
+};
 
 // Одна карточка растения внизу экрана
 type PlantCard = {
@@ -88,6 +103,10 @@ export class Game extends Scene
     // Какие клетки уже заняты растением
     private occupied = new Set<string>();
 
+    // Колонки с рельсами и сами вагонетки (только карта Дикого Запада)
+    private railCols: number[] = [];
+    private carts: Minecart[] = [];
+
     // Номер текущей волны и сколько зомби в ней уже вышло
     private waveIndex = -1;
     private waveSpawned = 0;
@@ -158,6 +177,8 @@ export class Game extends Scene
         this.peas = [];
         this.cards = [];
         this.occupied.clear();
+        this.railCols = [];
+        this.carts = [];
         this.waveIndex = -1;
         this.waveSpawned = 0;
         this.allSpawned = false;
@@ -171,11 +192,15 @@ export class Game extends Scene
         // У пиратской карты фон с продолженным нижним краем (pirate-bg), чтобы сетка легла на доски.
         const backgroundKey = this.level.map === 'pirate' && this.textures.exists('pirate-bg')
             ? 'pirate-bg'
-            : this.level.map;
+            : this.level.map === 'wildwest' && this.textures.exists('wild-west-bg')
+                ? 'wild-west-bg'
+                : this.level.map;
         this.add.image(this.scale.width / 2, this.scale.height / 2, backgroundKey)
             .setDisplaySize(this.scale.width, this.scale.height);
 
         this.drawBridges();
+        this.drawRails();
+        this.createCarts();
         this.drawGrid();
         this.createHighlight();
         this.createSunCounter();
@@ -280,6 +305,125 @@ export class Game extends Scene
             g.lineStyle(2, 0x47301a, 1);
             g.strokeRect(x1, top - 5, x2 - x1, bottom - top + 10);
         });
+    }
+
+    // Рельсы с вагонетками (карта Дикого Запада): две железные полосы со шпалами
+    // сверху вниз по выбранным колонкам. Больше двух рельс не бывает.
+    private drawRails ()
+    {
+        const cols = (this.level.rails ?? []).slice(0, MAX_RAILS);
+        this.railCols = cols;
+        if (!cols.length) return;
+
+        const g = this.add.graphics().setDepth(7);
+
+        cols.forEach((col) => {
+            const cx = this.board.left + (col + 0.5) * this.cellW;
+            const top = this.board.top + 2;
+            const bottom = this.board.bottom - 2;
+
+            // Шпалы (деревянные поперечины)
+            for (let y = top; y <= bottom - 5; y += 14)
+            {
+                g.fillStyle(0x6b4423, 0.95);
+                g.fillRect(cx - this.cellW * 0.44, y, this.cellW * 0.88, 5);
+                g.fillStyle(0x9a6a3a, 0.9);
+                g.fillRect(cx - this.cellW * 0.44, y, this.cellW * 0.88, 1.5);
+            }
+
+            // Две железные полосы
+            [-0.26, 0.26].forEach((side) => {
+                const x = cx + this.cellW * side;
+                g.fillStyle(0x4a4f55, 1);
+                g.fillRect(x - 2.5, top, 5, bottom - top);
+                g.fillStyle(0xb9c0c8, 1);
+                g.fillRect(x - 1, top, 2, bottom - top);
+            });
+        });
+    }
+
+    // Вагонетки на рельсах: по одной на каждую рельсу, сначала стоят в среднем ряду
+    private createCarts ()
+    {
+        this.carts = this.railCols.map((col) => {
+            const row = Math.floor(this.board.rows / 2);
+            const x = this.board.left + (col + 0.5) * this.cellW;
+            const sprite = this.add.image(x, this.standY(row, CART_HEIGHT), 'minecart').setDepth(26 + row);
+            return { col, row, sprite, plant: null };
+        });
+    }
+
+    // Y центра объекта высотой height, стоящего в ряду row
+    // (низ объекта — на STAND.bottomGap выше нижнего края клетки)
+    private standY (row: number, height: number)
+    {
+        return this.board.top + (row + 1) * this.cellH - STAND.bottomGap - height / 2;
+    }
+
+    // Вагонетка под щелчком (или null)
+    private cartAt (x: number, y: number): Minecart | null
+    {
+        return this.carts.find((cart) => Math.abs(x - cart.sprite.x) <= 28 && Math.abs(y - cart.sprite.y) <= 22) ?? null;
+    }
+
+    // Перекатить вагонетку на следующий свободный ряд (по кругу).
+    // Растение внутри едет вместе с ней.
+    private moveCart (cart: Minecart)
+    {
+        const rows = this.board.rows;
+        for (let step = 1; step <= rows; step++)
+        {
+            const nextRow = (cart.row + step) % rows;
+            if (this.occupied.has(`${cart.col},${nextRow}`)) continue;
+            this.setCartRow(cart, nextRow);
+            return;
+        }
+
+        // Все клетки на рельсе заняты — вагонетка только покачивается
+        const x = cart.sprite.x;
+        this.tweens.add({
+            targets: cart.sprite,
+            x: x + 4,
+            duration: 60,
+            yoyo: true,
+            repeat: 2,
+            onComplete: () => cart.sprite.setX(x)
+        });
+    }
+
+    // Поставить вагонетку в другой ряд: она плавно едет по рельсе, растение едет с ней
+    private setCartRow (cart: Minecart, row: number)
+    {
+        const oldRow = cart.row;
+        const plant = cart.plant;
+
+        if (plant)
+        {
+            this.occupied.delete(`${cart.col},${oldRow}`);
+            plant.row = row;
+            plant.sprite.setDepth(25 + row);
+            this.occupied.add(`${cart.col},${row}`);
+        }
+
+        cart.row = row;
+        cart.sprite.setDepth(26 + row);
+
+        this.tweens.add({
+            targets: cart.sprite,
+            y: this.standY(row, CART_HEIGHT),
+            duration: 300,
+            ease: 'Sine.InOut'
+        });
+
+        if (plant)
+        {
+            this.tweens.add({
+                targets: plant.sprite,
+                y: this.standY(row, PLANTS[plant.id].height),
+                duration: 300,
+                ease: 'Sine.InOut'
+            });
+        }
     }
 
     // Клетка над водой? (на пиратской карте средние колонки — вода)
@@ -537,7 +681,13 @@ export class Game extends Scene
             return;
         }
 
-        if (!this.selectedPlant) return;
+        // Растение не выбрано: щелчок по вагонетке перекатывает её на следующий ряд
+        if (!this.selectedPlant)
+        {
+            const cart = this.cartAt(x, y);
+            if (cart) this.moveCart(cart);
+            return;
+        }
 
         const cell = this.cellAt(x, y);
         if (!cell) return;
@@ -663,10 +813,22 @@ export class Game extends Scene
         });
 
         // Когда растение съели — освобождаем клетку
+        // (ряд берём у самого растения: оно могло уехать в вагонетке)
         plant.onEaten = () => {
-            this.occupied.delete(`${col},${row}`);
+            this.occupied.delete(`${plant.col},${plant.row}`);
             this.plants = this.plants.filter((p) => p !== plant);
+            const cart = this.carts.find((c) => c.plant === plant);
+            if (cart) cart.plant = null;
         };
+
+        // Если клетка на вагонетке — кладём растение в вагонетку:
+        // оно ездит вместе с ней, а зомби его не едят
+        const cart = this.carts.find((c) => c.col === col && c.row === row);
+        if (cart)
+        {
+            cart.plant = plant;
+            plant.inCart = true;
+        }
 
         this.plants.push(plant);
         this.occupied.add(`${col},${row}`);
@@ -1455,6 +1617,8 @@ export class Game extends Scene
             // Колючку зомби не едят — просто идут по ней
             const target = this.plants.find((plant) => {
                 if (plant.row !== zombie.row || plant.isDead || plant.id === 'spikeweed') return false;
+                // Растение в вагонетке зомби не едят — оно проезжает мимо
+                if (plant.inCart) return false;
                 const rightEdge = plant.sprite.x + plant.sprite.displayWidth * 0.35;
                 return zombie.biteX <= rightEdge;
             });
