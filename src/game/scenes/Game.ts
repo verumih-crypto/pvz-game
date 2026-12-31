@@ -366,8 +366,10 @@ export class Game extends Scene
         for (let row = 0; row < this.board.rows; row++)
         {
             const x = this.board.left - MOWER.offsetX;
+            // Глубина: нижние ряды поверх верхних; косилка поверх зомби своего ряда
+            // (у зомби 30 + 2 * ряд), но под зомби любого ряда ниже
             const sprite = this.add.image(x, this.standY(row, MOWER.height), 'lawn-mower')
-                .setDepth(40 + row);
+                .setDepth(31 + row * 2);
 
             // Подгоняем размер: высота — MOWER.height
             sprite.setScale(MOWER.height / sprite.height);
@@ -767,6 +769,17 @@ export class Game extends Scene
     private onFieldClick (x: number, y: number)
     {
         if (this.gameOver) return;
+
+        // Если щелчок по солнцу — его собирает само солнце (см. Sun.ts),
+        // а вагонетка, поле и посадка не срабатывают.
+        // Собираемое солнце уже «исчезло» (isGone), но 350 мс летит к счётчику —
+        // поэтому смотрим, что оно ещё на экране (активно и не растаяло до конца)
+        const onSun = this.suns.some((sun) => {
+            const sprite = sun.sprite;
+            if (!sprite.active || !sprite.visible || sprite.alpha <= 0) return false;
+            return Math.abs(x - sprite.x) <= sprite.displayWidth / 2 && Math.abs(y - sprite.y) <= sprite.displayHeight / 2;
+        });
+        if (onSun) return;
 
         // Лопата: если в клетке что-то растёт — выкапываем
         if (this.shovelMode)

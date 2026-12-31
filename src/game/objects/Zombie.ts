@@ -42,7 +42,10 @@ export class Zombie
         // Летящий зомби висит чуть выше земли
         if (this.flying) y -= 10;
 
-        this.sprite = scene.add.image(x, y, def.texture).setDepth(30 + row);
+        // Глубина зависит от ряда: нижние ряды рисуются поверх верхних.
+        // Шаг 2, чтобы косилка (31 + 2 * ряд) в своём ряду была поверх зомби,
+        // а зомби из ряда ниже — поверх косилки из ряда выше
+        this.sprite = scene.add.image(x, y, def.texture).setDepth(30 + row * 2);
 
         // Подгоняем размер: высота зомби — def.height
         this.sprite.setScale(def.height / this.sprite.height);
