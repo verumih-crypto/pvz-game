@@ -128,7 +128,7 @@ export const LEVELS: LevelDef[] = [
                 pauseBefore: 8000
             },
             {
-                order: ['zombie-cone', 'zombie', 'zombie-cone'],
+                order: ['zombie-cone', 'zombie-seagull', 'zombie', 'zombie-cone'],
                 interval: 8000,
                 pauseBefore: 11000
             },
@@ -138,7 +138,7 @@ export const LEVELS: LevelDef[] = [
                 pauseBefore: 11000
             },
             {
-                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie'],
+                order: ['zombie-bucket', 'zombie-seagull', 'zombie-cone', 'zombie-seagull', 'zombie-bucket', 'zombie'],
                 interval: 7000,
                 pauseBefore: 11000
             },
@@ -176,7 +176,7 @@ export const LEVELS: LevelDef[] = [
                 pauseBefore: 11000
             },
             {
-                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie', 'zombie-cone'],
+                order: ['zombie-bucket', 'zombie-seagull', 'zombie-cone', 'zombie-bucket', 'zombie', 'zombie-seagull', 'zombie-cone'],
                 interval: 6500,
                 pauseBefore: 11000
             },
@@ -204,7 +204,7 @@ export const LEVELS: LevelDef[] = [
                 pauseBefore: 8000
             },
             {
-                order: ['zombie-cone', 'zombie', 'zombie-bucket', 'zombie-cone'],
+                order: ['zombie-cone', 'zombie-seagull', 'zombie', 'zombie-bucket', 'zombie-cone'],
                 interval: 7000,
                 pauseBefore: 10500
             },
@@ -214,7 +214,7 @@ export const LEVELS: LevelDef[] = [
                 pauseBefore: 10500
             },
             {
-                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone'],
+                order: ['zombie-seagull', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-seagull', 'zombie-bucket', 'zombie-cone'],
                 interval: 6000,
                 pauseBefore: 10500
             },
@@ -224,12 +224,12 @@ export const LEVELS: LevelDef[] = [
                 pauseBefore: 10500
             },
             {
-                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone'],
+                order: ['zombie-seagull', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-seagull', 'zombie-cone', 'zombie-bucket'],
                 interval: 5200,
                 pauseBefore: 10500
             },
             {
-                order: ['zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-bucket', 'zombie-cone'],
+                order: ['zombie-bucket', 'zombie-seagull', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-seagull', 'zombie-cone', 'zombie-bucket', 'zombie-seagull'],
                 interval: 5000,
                 pauseBefore: 10500
             }
@@ -249,12 +249,12 @@ export const LEVELS: LevelDef[] = [
                 pauseBefore: 8000
             },
             {
-                order: ['zombie', 'zombie-cone', 'zombie'],
+                order: ['zombie', 'zombie-cone', 'zombie-seagull'],
                 interval: 8000,
                 pauseBefore: 11000
             },
             {
-                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone'],
+                order: ['zombie-cone', 'zombie-seagull', 'zombie-bucket', 'zombie-cone'],
                 interval: 7500,
                 pauseBefore: 11000
             },
@@ -264,7 +264,7 @@ export const LEVELS: LevelDef[] = [
                 pauseBefore: 11000
             },
             {
-                order: ['zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone'],
+                order: ['zombie-seagull', 'zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-seagull', 'zombie-bucket', 'zombie-cone'],
                 interval: 6500,
                 pauseBefore: 11000
             }
@@ -289,22 +289,22 @@ export const LEVELS: LevelDef[] = [
                 pauseBefore: 11000
             },
             {
-                order: ['zombie', 'zombie-bucket', 'zombie-cone', 'zombie'],
+                order: ['zombie', 'zombie-seagull', 'zombie-bucket', 'zombie-cone', 'zombie'],
                 interval: 7500,
                 pauseBefore: 11000
             },
             {
-                order: ['zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone'],
+                order: ['zombie-bucket', 'zombie-seagull', 'zombie-cone', 'zombie-seagull', 'zombie-bucket', 'zombie-cone'],
                 interval: 7000,
                 pauseBefore: 11000
             },
             {
-                order: ['zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone'],
+                order: ['zombie-seagull', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-seagull', 'zombie-bucket', 'zombie-cone'],
                 interval: 6500,
                 pauseBefore: 11000
             },
             {
-                order: ['zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket'],
+                order: ['zombie-bucket', 'zombie-seagull', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-seagull', 'zombie-cone', 'zombie-bucket'],
                 interval: 6000,
                 pauseBefore: 11000
             }
@@ -339,7 +339,7 @@ export const LEVELS: LevelDef[] = [
                 pauseBefore: 10500
             },
             {
-                order: ['zombie-bucket', 'zombie-bucket', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-bucket'],
+                order: ['zombie-bucket', 'zombie-seagull', 'zombie-cone', 'zombie-bucket', 'zombie-cone', 'zombie-seagull', 'zombie-bucket'],
                 interval: 5500,
                 pauseBefore: 10500
             },

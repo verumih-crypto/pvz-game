@@ -163,12 +163,14 @@ export const COMBAT = {
 } as const;
 
 // Зомби: имя, картинка, здоровье, скорость (пикселей в секунду) и высота
-export type ZombieId = 'zombie' | 'zombie-cone' | 'zombie-bucket';
+export type ZombieId = 'zombie' | 'zombie-cone' | 'zombie-bucket' | 'zombie-seagull';
 
-export const ZOMBIES: Record<ZombieId, { name: string; texture: string; hp: number; speed: number; height: number }> = {
+export const ZOMBIES: Record<ZombieId, { name: string; texture: string; hp: number; speed: number; height: number; flying?: boolean }> = {
     zombie: { name: 'Зомби', texture: 'zombie', hp: 100, speed: 12, height: 86 },
     'zombie-cone': { name: 'Зомби в конусе', texture: 'zombie-cone', hp: 200, speed: 12, height: 86 },
-    'zombie-bucket': { name: 'Зомби в ведре', texture: 'zombie-bucket', hp: 350, speed: 10, height: 86 }
+    'zombie-bucket': { name: 'Зомби в ведре', texture: 'zombie-bucket', hp: 350, speed: 10, height: 86 },
+    // Зомби на чайке: летит над водой и растениями, на левом берегу падает и идёт пешком
+    'zombie-seagull': { name: 'Зомби на чайке', texture: 'seagull-zombie', hp: 100, speed: 16, height: 118, flying: true }
 };
 
 // Как стоит на клетке растение и зомби: их низ (ноги) чуть выше нижнего края клетки

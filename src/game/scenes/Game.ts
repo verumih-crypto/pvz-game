@@ -1113,16 +1113,22 @@ export class Game extends Scene
     {
         if (this.gameOver) return;
 
-        // Ряд выбираем только из тех, где есть проход: по воде без моста зомби не пройдут
+        const def = ZOMBIES[id];
+        // Ряд выбираем только из тех, где есть проход: по воде без моста зомби не пройдут.
+        // Летающий зомби (на чайке) перелетает воду, поэтому может выйти в любом ряду.
         const rows = this.zombieRows();
-        const zombieRow = row ?? rows[Math.floor(Math.random() * rows.length)];
+        const zombieRow = row ?? (def.flying
+            ? Math.floor(Math.random() * this.board.rows)
+            : rows[Math.floor(Math.random() * rows.length)]);
 
         // Ноги зомби на несколько пикселей выше нижнего края клетки — картинка ставится по низу
-        const def = ZOMBIES[id];
         const bottom = this.board.top + (zombieRow + 1) * this.cellH - STAND.bottomGap;
         const y = bottom - def.height / 2;
 
-        const zombie = new Zombie(this, id, zombieRow, this.board.right + 40, y, this.board.left);
+        // Левый берег (граница суши и воды): долетев до него, чайка отпускает зомби
+        const shoreX = this.board.left + this.cellW * WATER.from;
+
+        const zombie = new Zombie(this, id, zombieRow, this.board.right + 40, y, this.board.left, def.flying ? shoreX : null);
 
         // На выбранной сложности зомби крепче/слабее и идут быстрее/медленнее
         if (!this.isTutorial)

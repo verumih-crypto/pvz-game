@@ -57,6 +57,7 @@ export class Preloader extends Scene
         this.load.image('zombie', 'zombie.png');
         this.load.image('zombie-cone', 'zombie-cone.png');
         this.load.image('zombie-bucket', 'zombie-bucket.png');
+        this.load.image('seagull-zombie', 'seagull-zombie.png');
     }
 
     create ()

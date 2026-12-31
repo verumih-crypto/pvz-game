@@ -18,16 +18,28 @@ export class Zombie
     private frozenMs = 0;
     // Где левый край поля: дойдя туда, зомби выигрывает
     private houseX: number;
+    // Летающий зомби (на чайке): пока летит — не ест растения и перелетает воду
+    private flying: boolean;
+    // Где зомби стоит по высоте, когда идёт по земле (летящий чуть поднят)
+    private groundY: number;
+    // Где левый берег (X): долетев туда, чайка отпускает зомби, или null
+    private landX: number | null;
 
-    constructor (scene: Scene, id: ZombieId, row: number, x: number, y: number, boardLeft: number = BOARD.left)
+    constructor (scene: Scene, id: ZombieId, row: number, x: number, y: number, boardLeft: number = BOARD.left, landX: number | null = null)
     {
         this.scene = scene;
         this.row = row;
         this.houseX = boardLeft;
+        this.landX = landX;
 
         const def = ZOMBIES[id];
         this.hp = def.hp;
         this.speed = def.speed;
+        this.flying = !!def.flying;
+        this.groundY = y;
+
+        // Летящий зомби висит чуть выше земли
+        if (this.flying) y -= 10;
 
         this.sprite = scene.add.image(x, y, def.texture).setDepth(30 + row);
 
@@ -42,6 +54,54 @@ export class Zombie
             yoyo: true,
             repeat: -1,
             ease: 'Sine.InOut'
+        });
+
+        // Летящий зомби плавно покачивается вверх-вниз
+        if (this.flying)
+        {
+            scene.tweens.add({
+                targets: this.sprite,
+                y: { from: y - 5, to: y + 4 },
+                duration: 650,
+                yoyo: true,
+                repeat: -1,
+                ease: 'Sine.InOut'
+            });
+        }
+    }
+
+    // Летит ли зомби сейчас над водой и растениями
+    get isFlying ()
+    {
+        return this.flying;
+    }
+
+    // Чайка отпустила зомби на берег: он опускается на землю и идёт как обычный
+    private land ()
+    {
+        this.flying = false;
+
+        const sprite = this.sprite;
+        this.scene.tweens.killTweensOf(sprite);
+        sprite.setAngle(0);
+
+        // Плавно опускается на землю, потом снова начинает покачиваться при ходьбе
+        this.scene.tweens.add({
+            targets: sprite,
+            y: this.groundY,
+            duration: 240,
+            ease: 'Bounce.Out',
+            onComplete: () => {
+                if (this.dying) return;
+                this.scene.tweens.add({
+                    targets: sprite,
+                    angle: { from: -2, to: 2 },
+                    duration: 900,
+                    yoyo: true,
+                    repeat: -1,
+                    ease: 'Sine.InOut'
+                });
+            }
         });
     }
 
@@ -78,6 +138,16 @@ export class Zombie
 
             this.frozenMs = 0;
             this.sprite.clearTint();
+        }
+
+        // Летающий зомби: летит над водой и растениями, пока не долетит до берега
+        if (this.flying)
+        {
+            this.sprite.x -= (this.speed * delta) / 1000;
+
+            if (this.landX !== null && this.sprite.x <= this.landX) this.land();
+
+            return this.sprite.x < this.houseX - 30;
         }
 
         if (targetPlant)
