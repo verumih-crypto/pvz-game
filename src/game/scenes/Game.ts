@@ -117,7 +117,7 @@ export class Game extends Scene
     private shovelBg!: Phaser.GameObjects.Rectangle;
 
     // Когда карточка снова будет готова к посадке (время игры, мс)
-    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0 };
+    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0, hotpotato: 0 };
 
     // Что стоит на газоне и кто идёт
     private plants: Plant[] = [];
@@ -219,7 +219,7 @@ export class Game extends Scene
         this.gameOver = false;
         this.selectedPlant = null;
         this.shovelMode = false;
-        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0 };
+        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0, hotpotato: 0 };
 
         // Фон уровня на весь экран (двор, Древний Египет или пиратские моря)
         // Картинка Египта большая (4048×1750), поэтому подгоняем её под размер экрана.
@@ -982,6 +982,9 @@ export class Game extends Scene
         // Звук посадки
         playSound('plant');
 
+        // Горячая картошка сразу растапливает лёд вокруг и тает сама
+        if (id === 'hotpotato') this.igniteHotPotato(plant);
+
         // После посадки выбор сбрасывается, подсказка прячется
         this.selectedPlant = null;
         this.preview.setVisible(false);
@@ -990,6 +993,44 @@ export class Game extends Scene
 
         // В обучении смотрим, тот ли это шаг
         if (this.isTutorial) this.onTutorialPlanted(id, row);
+    }
+
+    // Горячая картошка: сразу растапливает весь лёд у растений в 3×3 клетках вокруг себя,
+    // потом сама тает и исчезает
+    private igniteHotPotato (plant: Plant)
+    {
+        // Тёплый оранжевый круг по площади 3×3
+        const glow = this.add.circle(plant.sprite.x, plant.sprite.y, this.cellW * 0.9, 0xffb347, 0.45).setDepth(44);
+        this.tweens.add({
+            targets: glow,
+            scale: 1.5,
+            alpha: 0,
+            duration: 420,
+            onComplete: () => glow.destroy()
+        });
+
+        this.plants.forEach((other) => {
+            if (other === plant || other.isDead) return;
+            if (Math.abs(other.col - plant.col) > 1 || Math.abs(other.row - plant.row) > 1) return;
+            if (!other.thawAll()) return;
+
+            // Ледяные осколки на месте оттаявшего растения
+            const puff = this.add.circle(other.sprite.x, other.sprite.y, 14, 0xbfefff, 0.8).setDepth(45);
+            this.tweens.add({
+                targets: puff,
+                scale: 2,
+                alpha: 0,
+                duration: 260,
+                onComplete: () => puff.destroy()
+            });
+        });
+
+        playSound('warm');
+
+        // Через мгновение картошка тает и исчезает
+        this.time.delayedCall(600, () => {
+            if (!plant.isDead) plant.takeDamage(9999);
+        });
     }
 
     // Холодный ветер: дует по одному ряду справа налево и замораживает растения

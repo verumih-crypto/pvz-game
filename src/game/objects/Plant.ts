@@ -68,7 +68,7 @@ export class Plant
 
         // Ледяной салат, чили-боб и пружинный боб сами ничего не делают по таймеру:
         // их проверяет бой (checkIceLettuce и т.д.). Пружинный боб готов сразу
-        if (id === 'icelettuce' || id === 'springbean' || id === 'chilibean') this.timer = 0;
+        if (id === 'icelettuce' || id === 'springbean' || id === 'chilibean' || id === 'hotpotato') this.timer = 0;
 
         // Вишня-хлопушка: сначала горит фитиль
         if (id === 'cherrypop') this.timer = COMBAT.cherryPopFuse;
@@ -104,7 +104,7 @@ export class Plant
         // Замёрзло насмерть — растение ничего не делает
         if (this.freezeStage >= FROST_WIND.stages) return;
 
-        if (this.id === 'wallnut' || this.id === 'icelettuce' || this.id === 'chilibean')
+        if (this.id === 'wallnut' || this.id === 'icelettuce' || this.id === 'chilibean' || this.id === 'hotpotato')
         {
             return;
         }
@@ -241,6 +241,18 @@ export class Plant
     get isFrozen ()
     {
         return this.freezeStage >= FROST_WIND.stages;
+    }
+
+    // Растение сразу оттаяло целиком (горячая картошка) — снимаем весь лёд.
+    // Возвращает true, если лёд действительно был
+    thawAll ()
+    {
+        if (this.dead || this.freezeStage <= 0) return false;
+
+        this.freezeStage = 0;
+        this.thawTimer = 0;
+        this.refreshFreezeView();
+        return true;
     }
 
     // Показать лёд по стадии заморозки: синева и полупрозрачная льдина поверх
