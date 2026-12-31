@@ -68,7 +68,7 @@ export class Plant
                                 ? COMBAT.zapInterval
                                 : id === 'sugarplum'
                                     ? COMBAT.snowInterval
-                                    : id === 'stunion' ? COMBAT.stinkInterval : COMBAT.fireInterval;
+                                    : id === 'stunion' ? COMBAT.stinkFirstDelay : COMBAT.fireInterval;
 
         // Ледяной салат, чили-боб и пружинный боб сами ничего не делают по таймеру:
         // их проверяет бой (checkIceLettuce и т.д.). Пружинный боб готов сразу

@@ -1715,6 +1715,12 @@ export class Game extends Scene
         });
 
         playSound('stink');
+
+        // Вонючка одноразовая: после первого вздоха сразу исчезает
+        // (даём договорить короткой анимации пыха и убираем растение)
+        this.time.delayedCall(160, () => {
+            if (!plant.isDead) plant.takeDamage(9999);
+        });
     }
 
     // Подсолнух дал солнце
