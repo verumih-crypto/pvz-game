@@ -1793,14 +1793,15 @@ export class Game extends Scene
             if (plant.isDead || plant.inCart || plant.id === 'hotpotato') return;
             if (!this.sunTiles.has(`${plant.col},${plant.row}`)) return;
 
-            const timer = (this.tileSunTimers.get(plant) ?? COMBAT.firstSunDelay) - delta;
+            // Золотая клетка даёт солнце раз в 20 секунд (первое — тоже через 20 секунд)
+            const timer = (this.tileSunTimers.get(plant) ?? COMBAT.tileSunInterval) - delta;
             if (timer > 0)
             {
                 this.tileSunTimers.set(plant, timer);
                 return;
             }
 
-            this.tileSunTimers.set(plant, COMBAT.sunInterval);
+            this.tileSunTimers.set(plant, COMBAT.tileSunInterval);
             this.tileSun(plant);
         });
     }
