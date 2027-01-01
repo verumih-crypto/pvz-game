@@ -166,6 +166,16 @@ export class Game extends Scene
     private speedBg!: Phaser.GameObjects.Rectangle;
     private speedLabel!: Phaser.GameObjects.Text;
 
+    // Шкала прогресса уровня сверху: заполняется по мере выхода зомби,
+    // на ней отмечены волны (риски), последняя — золотая
+    private progressFill?: Phaser.GameObjects.Rectangle;
+    private progressHead?: Phaser.GameObjects.Arc;
+    private progressLabel?: Phaser.GameObjects.Text;
+    private progressBarX = 200;
+    private progressBarW = 540;
+    private progressTotalZombies = 0;
+    private progressSpawnedZombies = 0;
+
     constructor ()
     {
         super('Game');
@@ -246,6 +256,12 @@ export class Game extends Scene
         this.gameTime = 0;
         this.time.timeScale = 1;
         this.tweens.timeScale = 1;
+        // Шкала прогресса уровня начинается с нуля
+        this.progressFill = undefined;
+        this.progressHead = undefined;
+        this.progressLabel = undefined;
+        this.progressSpawnedZombies = 0;
+        this.progressTotalZombies = this.level.waves.reduce((sum, wave) => sum + wave.order.length, 0);
         this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0, hotpotato: 0, sugarplum: 0, stunion: 0, stalia: 0 };
 
         // Фон уровня на весь экран (двор, Древний Египет или пиратские моря)
@@ -275,6 +291,7 @@ export class Game extends Scene
         this.createShovelButton();
         this.createPauseButton();
         this.createSpeedButton();
+        this.createProgressBar();
 
         // Клавиши P и Esc ставят игру на паузу
         this.input.keyboard?.on('keydown-P', () => this.pauseGame());
@@ -1040,6 +1057,84 @@ export class Game extends Scene
         });
 
         this.refreshSpeedButton();
+    }
+
+    // Шкала прогресса уровня сверху экрана: полоска от левого края к правому
+    // заполняется, пока выходят зомби; риски на ней — волны, последняя золотая
+    private createProgressBar ()
+    {
+        // В обучении волн нет — шкала не нужна
+        if (this.isTutorial || !this.level.waves.length) return;
+
+        const x = this.progressBarX;
+        const w = this.progressBarW;
+        const y = 46;
+        const total = this.progressTotalZombies;
+        const waves = this.level.waves;
+
+        // Подложка шкалы с тёмной рамкой
+        const container = this.add.container(0, 0).setDepth(70);
+
+        const bg = this.add.rectangle(x, y, w, 16, 0x000000, 0.45).setOrigin(0, 0.5)
+            .setStrokeStyle(2, 0xffffff, 0.75);
+
+        // Заполнение: растёт слева направо
+        this.progressFill = this.add.rectangle(x + 2, y, 0, 10, 0xff6b3d, 0.95).setOrigin(0, 0.5);
+
+        container.add([bg, this.progressFill]);
+
+        // Риски волн: сколько зомби выходит к концу каждой волны — там и стоит отметка
+        let passed = 0;
+        waves.forEach((wave, index) => {
+            passed += wave.order.length;
+            const markX = x + (w * passed) / total;
+            const isLast = index === waves.length - 1;
+
+            // Последняя волна — золотая отметка повыше, остальные — белые
+            const mark = this.add.rectangle(markX, y, isLast ? 4 : 3, isLast ? 30 : 24,
+                isLast ? 0xffe95c : 0xffffff, isLast ? 1 : 0.85).setOrigin(0.5);
+            container.add(mark);
+
+            // Маленький флажок на последней отметке
+            if (isLast)
+            {
+                const flag = this.add.triangle(markX + 6, y - 12, 0, 0, 12, 6, 0, 12, 0xff5a3c)
+                    .setOrigin(0.5).setStrokeStyle(1, 0x3b1a00);
+                container.add(flag);
+            }
+        });
+
+        // Бегунок (красный кружок), который едет по шкале вместе с заполнением
+        this.progressHead = this.add.circle(x + 2, y, 10, 0xff4a3d, 1)
+            .setStrokeStyle(2, 0x2b0a06);
+        container.add(this.progressHead);
+
+        // Надпись «Волна 2 из 6» справа от шкалы
+        this.progressLabel = this.add.text(x + w + 26, y, '', {
+            fontFamily: 'Arial Black', fontSize: 18, color: '#ffffff',
+            stroke: '#000000', strokeThickness: 4
+        }).setOrigin(0, 0.5);
+        container.add(this.progressLabel);
+
+        this.updateProgressBar();
+    }
+
+    // Обновить шкалу прогресса: заполнение, бегунок и номер волны
+    private updateProgressBar ()
+    {
+        if (!this.progressFill || !this.progressHead || !this.progressLabel) return;
+
+        const w = this.progressBarW - 4;
+        const total = Math.max(1, this.progressTotalZombies);
+        const ratio = Math.min(1, this.progressSpawnedZombies / total);
+        const fillW = Math.round(w * ratio);
+
+        this.progressFill.setSize(fillW, 10);
+        this.progressHead.setX(this.progressBarX + 2 + fillW);
+
+        const wavesCount = this.level.waves.length;
+        const current = Math.min(wavesCount, Math.max(1, this.waveIndex + 1));
+        this.progressLabel.setText(`Волна ${current} из ${wavesCount}`);
     }
 
     // Включить или выключить ускорение боя в 2 раза
@@ -2079,6 +2174,8 @@ export class Game extends Scene
 
         this.spawnZombie(wave.order[this.waveSpawned]);
         this.waveSpawned++;
+        // Шкала прогресса уровня сдвигается с каждым вышедшим зомби
+        this.progressSpawnedZombies++;
 
         if (this.waveSpawned >= wave.order.length)
         {
@@ -2403,6 +2500,9 @@ export class Game extends Scene
 
         // Карточки отдыхают и постепенно становятся готовыми
         this.updateCardCooldowns();
+
+        // Шкала прогресса уровня
+        this.updateProgressBar();
 
         // 1. Растения: подсолнухи дают солнце, горохострелы стреляют
         this.plants.forEach((plant) => {
