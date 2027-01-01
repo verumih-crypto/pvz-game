@@ -1008,7 +1008,7 @@ export class Game extends Scene
         };
 
         // Если клетка на вагонетке — кладём растение в вагонетку:
-        // оно ездит вместе с ней, а зомби его не едят
+        // оно ездит вместе с ней, а зомби его видят и едят, как обычное
         // (горячая картошка на растении в вагонетке просто лежит поверх него)
         const cart = shared ? undefined : this.carts.find((c) => c.col === col && c.row === row);
         if (cart)
@@ -2299,8 +2299,6 @@ export class Game extends Scene
             // Колючку зомби не едят — просто идут по ней
             const target = this.plants.find((plant) => {
                 if (plant.row !== zombie.row || plant.isDead || plant.id === 'spikeweed') return false;
-                // Растение в вагонетке зомби не едят — оно проезжает мимо
-                if (plant.inCart) return false;
                 const rightEdge = plant.sprite.x + plant.sprite.displayWidth * 0.35;
                 return zombie.biteX <= rightEdge;
             });
