@@ -87,7 +87,7 @@ export const SUN = {
 
 // Растения: имя, картинка, цена, запас здоровья и высота на газоне
 // Высота чуть больше клетки — так растение смотрится «как в PvZ»
-export type PlantId = 'sunflower' | 'peashooter' | 'wallnut' | 'potatomine' | 'cabbage' | 'icelettuce' | 'bopchoy' | 'spikeweed' | 'springbean' | 'cherrypop' | 'chilibean' | 'zaptail' | 'hotpotato' | 'sugarplum' | 'stunion';
+export type PlantId = 'sunflower' | 'peashooter' | 'wallnut' | 'potatomine' | 'cabbage' | 'icelettuce' | 'bopchoy' | 'spikeweed' | 'springbean' | 'cherrypop' | 'chilibean' | 'zaptail' | 'hotpotato' | 'sugarplum' | 'stunion' | 'stalia';
 
 export const PLANTS: Record<PlantId, { name: string; texture: string; cost: number; hp: number; height: number; recharge: number }> = {
     sunflower: { name: 'Подсолнух', texture: 'sunflower', cost: 50, hp: 60, height: 74, recharge: 5000 },
@@ -119,14 +119,17 @@ export const PLANTS: Record<PlantId, { name: string; texture: string; cost: numb
     sugarplum: { name: 'Сахарная слива', texture: 'sugar-plum', cost: 125, hp: 60, height: 56, recharge: 7500 },
     // Вонючка: одноразовая. Пышет зелёным газом вперёд в своём ряду и оглушает зомби,
     // после первого вздоха сразу исчезает
-    stunion: { name: 'Вонючка', texture: 'stunion', cost: 75, hp: 60, height: 68, recharge: 8000 }
+    stunion: { name: 'Вонючка', texture: 'stunion', cost: 75, hp: 60, height: 68, recharge: 8000 },
+    // Сталлия (из PvZ 2): одноразовая. Как только зомби подходит близко, пышет фиолетовым
+    // облаком на 3×3 клетки вокруг себя — все зомби в облаке на время становятся вдвое медленнее
+    stalia: { name: 'Сталлия', texture: 'stalia', cost: 0, hp: 60, height: 60, recharge: 15000 }
 };
 
 // Холодные растения: мороз им не страшен (холодный ветер их не замораживает)
 export const COLD_PLANTS: PlantId[] = ['icelettuce', 'sugarplum'];
 
 // Порядок карточек по умолчанию (полный список всех растений)
-export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail', 'hotpotato', 'sugarplum', 'stunion'];
+export const PLANT_ORDER: PlantId[] = ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail', 'hotpotato', 'sugarplum', 'stunion', 'stalia'];
 
 // Сколько растений игрок может взять с собой на уровень (выбор растений с 7 уровня)
 export const PLANT_SLOTS = 6;
@@ -228,7 +231,14 @@ export const COMBAT = {
     stinkFirstDelay: 900,
     stinkInterval: 7000,
     stinkStunMs: 5000,
-    stinkRange: 150
+    stinkRange: 150,
+    // Сталлия (одноразовая): пышет облаком на 3×3 клетки вокруг себя, когда зомби
+    // подходит близко. Все зомби в облаке на время становятся вдвое медленнее.
+    // Какое расстояние от растения задевает облако (в клетках в каждую сторону)
+    staliaRangeCells: 1.05,
+    // Сколько зомби остаётся замедленным (мс) и во сколько раз он медленнее
+    staliaSlowMs: 9000,
+    staliaSlowFactor: 0.5
 } as const;
 
 // Зомби: имя, картинка, здоровье, скорость (пикселей в секунду) и высота

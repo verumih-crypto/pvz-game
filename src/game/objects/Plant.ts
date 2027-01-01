@@ -72,7 +72,7 @@ export class Plant
 
         // Ледяной салат, чили-боб и пружинный боб сами ничего не делают по таймеру:
         // их проверяет бой (checkIceLettuce и т.д.). Пружинный боб готов сразу
-        if (id === 'icelettuce' || id === 'springbean' || id === 'chilibean' || id === 'hotpotato') this.timer = 0;
+        if (id === 'icelettuce' || id === 'springbean' || id === 'chilibean' || id === 'hotpotato' || id === 'stalia') this.timer = 0;
 
         // Вишня-хлопушка: сначала горит фитиль
         if (id === 'cherrypop') this.timer = COMBAT.cherryPopFuse;

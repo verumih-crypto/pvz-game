@@ -127,7 +127,7 @@ export class Game extends Scene
     private shovelBg!: Phaser.GameObjects.Rectangle;
 
     // Когда карточка снова будет готова к посадке (время игры, мс)
-    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0, hotpotato: 0, sugarplum: 0, stunion: 0 };
+    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0, hotpotato: 0, sugarplum: 0, stunion: 0, stalia: 0 };
 
     // Что стоит на газоне и кто идёт
     private plants: Plant[] = [];
@@ -246,7 +246,7 @@ export class Game extends Scene
         this.gameTime = 0;
         this.time.timeScale = 1;
         this.tweens.timeScale = 1;
-        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0, hotpotato: 0, sugarplum: 0, stunion: 0 };
+        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0, hotpotato: 0, sugarplum: 0, stunion: 0, stalia: 0 };
 
         // Фон уровня на весь экран (двор, Древний Египет или пиратские моря)
         // Картинка Египта большая (4048×1750), поэтому подгоняем её под размер экрана.
@@ -1888,6 +1888,55 @@ export class Game extends Scene
         });
     }
 
+    // Сталлия (из PvZ 2) пышет фиолетовым облаком на 3×3 клетки вокруг себя:
+    // все зомби в облаке на время становятся вдвое медленнее, а сама Сталлия исчезает
+    private staliaCloud (plant: Plant)
+    {
+        const range = this.cellW * COMBAT.staliaRangeCells;
+
+        // Облако задевает зомби в своём и соседних рядах, не дальше одной клетки в стороны
+        const victims = this.zombies.filter((zombie) => {
+            if (zombie.isDead) return false;
+            if (Math.abs(zombie.row - plant.row) > 1) return false;
+            return Math.abs(zombie.sprite.x - plant.sprite.x) <= range;
+        });
+
+        if (!victims.length) return;
+
+        victims.forEach((zombie) => zombie.slow(COMBAT.staliaSlowMs, COMBAT.staliaSlowFactor, 0xd9b3ff));
+
+        // Фиолетовое облако на 3×3 клетки: расходятся и тают
+        const w = range * 2;
+        const h = this.cellH * 3;
+        const cloud = this.add.ellipse(plant.sprite.x, plant.sprite.y, w, h, 0xb983ff, 0.4).setDepth(48);
+        const cloud2 = this.add.ellipse(plant.sprite.x, plant.sprite.y - 6, w * 0.65, h * 0.6, 0xe0c8ff, 0.45).setDepth(49);
+        this.tweens.add({
+            targets: [cloud, cloud2],
+            alpha: 0,
+            scaleX: 1.18,
+            scaleY: 1.18,
+            duration: 750,
+            onComplete: () => {
+                cloud.destroy();
+                cloud2.destroy();
+            }
+        });
+
+        // Сталлия пыхтит и исчезает — она одноразовая
+        this.tweens.add({
+            targets: plant.sprite,
+            scaleX: plant.baseScale * 1.15,
+            scaleY: plant.baseScale * 0.9,
+            duration: 140,
+            yoyo: true
+        });
+        playSound('stink');
+
+        this.time.delayedCall(180, () => {
+            if (!plant.isDead) plant.takeDamage(9999);
+        });
+    }
+
     // Затерянный город: если на солнечной клетке стоит растение,
     // клетка сама даёт солнце, как подсолнух
     private updateSunTiles (delta: number)
@@ -2389,13 +2438,20 @@ export class Game extends Scene
                                 const dist = zombie.sprite.x - plant.sprite.x;
                                 return dist >= -10 && dist <= COMBAT.stinkRange;
                             })
+                        : plant.id === 'stalia'
+                            ? this.zombies.some((zombie) => {
+                                if (zombie.isDead) return false;
+                                // Сталлия ждёт зомби в 3×3 клетках вокруг себя (свой и соседние ряды)
+                                if (Math.abs(zombie.row - plant.row) > 1) return false;
+                                return Math.abs(zombie.sprite.x - plant.sprite.x) <= this.cellW * COMBAT.staliaRangeCells;
+                            })
                         : this.zombies.some(
                             (zombie) => zombie.row === plant.row && zombie.sprite.x > plant.sprite.x
                         );
 
             // Стреляющие растения бьют и по своему подмёрзшему растению, чтобы растопить лёд
             // (сахарная слива и вонючка льда не топят — они бьют только зомби)
-            const hasZombieAhead = zombieAhead || (plant.id !== 'sugarplum' && plant.id !== 'stunion' && this.hasChilledPlantAhead(plant));
+            const hasZombieAhead = zombieAhead || (plant.id !== 'sugarplum' && plant.id !== 'stunion' && plant.id !== 'stalia' && this.hasChilledPlantAhead(plant));
 
             plant.update(
                 delta,
@@ -2409,6 +2465,7 @@ export class Game extends Scene
                     else if (plant.id === 'zaptail') this.zapTail(plant);
                     else if (plant.id === 'sugarplum') this.launchSnowball(plant);
                     else if (plant.id === 'stunion') this.stinkCloud(plant);
+                    else if (plant.id === 'stalia') this.staliaCloud(plant);
                     else this.spawnPea(plant);
                 },
                 () => this.giveSun(plant)

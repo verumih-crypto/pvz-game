@@ -17,9 +17,11 @@ export class Zombie
     // Сколько миллисекунд зомби ещё стоит оглушённым и какого цвета вспышка
     private frozenMs = 0;
     private frozenTint = 0x99ddff;
-    // Замедление от сахарной сливы: сколько ещё действует и во сколько раз медленнее зомби
+    // Замедление от сахарной сливы и Сталлии: сколько ещё действует, во сколько раз
+    // медленнее зомби и каким цветом он окрашен
     private slowMs = 0;
     private slowFactor = 1;
+    private slowTint = 0xbfe8ff;
     // Где левый край поля: дойдя туда, зомби выигрывает
     private houseX: number;
     // Летающий зомби (на чайке): всегда летит и перелетает воду,
@@ -105,16 +107,18 @@ export class Zombie
         return this.frozenMs > 0;
     }
 
-    // Замедлить зомби на ms миллисекунд (factor 0.5 — вдвое медленнее)
-    slow (ms: number, factor: number = 0.5)
+    // Замедлить зомби на ms миллисекунд (factor 0.5 — вдвое медленнее).
+    // tint — цвет, в который окрашивается зомби (снежок — холодно-синий, Сталлия — фиолетовый)
+    slow (ms: number, factor: number = 0.5, tint: number = 0xbfe8ff)
     {
         if (this.dying) return;
 
         this.slowMs = Math.max(this.slowMs, ms);
         this.slowFactor = factor;
+        this.slowTint = tint;
 
-        // Если зомби не заморожен — окрашиваем его в холодный синий цвет
-        if (this.frozenMs <= 0) this.sprite.setTint(0xbfe8ff);
+        // Если зомби не заморожен — окрашиваем его
+        if (this.frozenMs <= 0) this.sprite.setTint(tint);
     }
 
     // Замедлен ли зомби сейчас
@@ -136,7 +140,7 @@ export class Zombie
 
             this.frozenMs = 0;
             // После льда зомби остаётся синим, если на нём ещё висит замедление
-            if (this.slowMs > 0) this.sprite.setTint(0xbfe8ff);
+            if (this.slowMs > 0) this.sprite.setTint(this.slowTint);
             else this.sprite.clearTint();
         }
 
@@ -218,7 +222,7 @@ export class Zombie
             // Замороженный зомби после вспышки снова становится голубым,
             // замедленный — холодно-синим
             if (this.frozenMs > 0) this.sprite.setTint(this.frozenTint);
-            else if (this.slowMs > 0) this.sprite.setTint(0xbfe8ff);
+            else if (this.slowMs > 0) this.sprite.setTint(this.slowTint);
             else this.sprite.clearTint();
         });
 

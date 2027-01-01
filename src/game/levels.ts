@@ -463,7 +463,7 @@ export const LEVELS: LevelDef[] = [
         map: 'wildwest',
         pickPlants: true,
         rails: [1, 6],
-        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail'],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail', 'stalia'],
         waves: [
             {
                 order: ['zombie', 'zombie-cone', 'zombie'],
@@ -646,7 +646,7 @@ export const LEVELS: LevelDef[] = [
         map: 'lostcity',
         pickPlants: true,
         sunTiles: SUN_TILES,
-        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail'],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail', 'stalia'],
         waves: [
             {
                 order: ['zombie', 'zombie'],
@@ -686,7 +686,7 @@ export const LEVELS: LevelDef[] = [
         map: 'lostcity',
         pickPlants: true,
         sunTiles: SUN_TILES,
-        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail'],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail', 'stalia'],
         waves: [
             {
                 order: ['zombie', 'zombie', 'zombie'],
@@ -731,7 +731,7 @@ export const LEVELS: LevelDef[] = [
         map: 'lostcity',
         pickPlants: true,
         sunTiles: SUN_TILES,
-        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail'],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail', 'stalia'],
         waves: [
             {
                 order: ['zombie', 'zombie-cone', 'zombie'],
