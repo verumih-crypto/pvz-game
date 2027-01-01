@@ -2440,10 +2440,12 @@ export class Game extends Scene
                             })
                         : plant.id === 'stalia'
                             ? this.zombies.some((zombie) => {
-                                if (zombie.isDead) return false;
-                                // Сталлия ждёт зомби в 3×3 клетках вокруг себя (свой и соседние ряды)
-                                if (Math.abs(zombie.row - plant.row) > 1) return false;
-                                return Math.abs(zombie.sprite.x - plant.sprite.x) <= this.cellW * COMBAT.staliaRangeCells;
+                                if (zombie.isDead || zombie.row !== plant.row) return false;
+                                // Сталлия срабатывает, только когда зомби в её ряду дошёл до неё
+                                // и уже кусает её (дотянулся ртом до растения)
+                                if (zombie.sprite.x < plant.sprite.x) return false;
+                                const rightEdge = plant.sprite.x + plant.sprite.displayWidth * 0.35;
+                                return zombie.biteX <= rightEdge;
                             })
                         : this.zombies.some(
                             (zombie) => zombie.row === plant.row && zombie.sprite.x > plant.sprite.x
