@@ -60,6 +60,8 @@ type PlantCard = {
     bg: Phaser.GameObjects.Rectangle;
     image: Phaser.GameObjects.Image;
     cooldown: Phaser.GameObjects.Rectangle;
+    costText: Phaser.GameObjects.Text;
+    costSun: Phaser.GameObjects.Image;
 };
 
 // Сам бой: газон, солнце, растения, зомби и горошины.
@@ -142,6 +144,8 @@ export class Game extends Scene
     // Колонки с рельсами и сами вагонетки (только карта Дикого Запада)
     private railCols: number[] = [];
     private carts: Minecart[] = [];
+    // Сколько раз за бой посадили Золотой лист: каждый раз его цена растёт на 25
+    private goldLeafPlanted = 0;
 
     // Газонокосилки (по одной на каждый ряд)
     private mowers: Mower[] = [];
@@ -240,6 +244,7 @@ export class Game extends Scene
         this.occupied.clear();
         this.railCols = [];
         this.carts = [];
+        this.goldLeafPlanted = 0;
         this.mowers = [];
         this.wind = null;
         this.windNextRow = 0;
@@ -839,7 +844,7 @@ export class Game extends Scene
             image.setScale(fit);
 
             // Цена внизу справа
-            const costText = this.add.text(CARD.width / 2 - 10, CARD.height / 2 - 10, `${def.cost}`, {
+            const costText = this.add.text(CARD.width / 2 - 10, CARD.height / 2 - 10, `${this.plantCost(id)}`, {
                 fontFamily: 'Arial Black', fontSize: 18, color: '#ffe95c',
                 stroke: '#3b2b00', strokeThickness: 4
             }).setOrigin(1, 0.5);
@@ -871,7 +876,7 @@ export class Game extends Scene
                 this.updateHighlightAt(this.input.activePointer.x, this.input.activePointer.y);
             });
 
-            this.cards.push({ id, container, bg, image, cooldown });
+            this.cards.push({ id, container, bg, image, cooldown, costText, costSun });
         });
 
         this.refreshCards();
@@ -885,9 +890,16 @@ export class Game extends Scene
             card.container.setVisible(unlocked);
             if (!unlocked) return;
 
-            const def = PLANTS[card.id];
-            const affordable = this.sunAmount >= def.cost;
+            const cost = this.plantCost(card.id);
+            const affordable = this.sunAmount >= cost;
             const selected = this.selectedPlant === card.id;
+
+            // Цена на карточке: у Золотого листа она растёт после каждой посадки
+            if (card.costText.text !== `${cost}`)
+            {
+                card.costText.setText(`${cost}`);
+                card.costSun.setX(CARD.width / 2 - 14 - card.costText.width);
+            }
 
             card.image.setAlpha(affordable ? 1 : 0.45);
             card.container.setAlpha(affordable ? 1 : 0.7);
@@ -961,12 +973,10 @@ export class Game extends Scene
         // В обучении на шагах с зомби сажать можно только в подсвеченный ряд
         if (this.isTutorial && this.tutorialRow !== null && cell.row !== this.tutorialRow) return;
 
-        const def = PLANTS[this.selectedPlant];
-
         // Нет солнца или клетка занята — ничего не делаем.
         // Исключение — горячая картошка: её сажают прямо на подмёрзшее растение
         // (проверку делает canPlantAt)
-        if (this.sunAmount < def.cost) return;
+        if (this.sunAmount < this.plantCost(this.selectedPlant)) return;
         if (this.occupied.has(`${cell.col},${cell.row}`) && this.selectedPlant !== 'hotpotato') return;
 
         this.plant(this.selectedPlant, cell.col, cell.row);
@@ -1243,7 +1253,10 @@ export class Game extends Scene
 
         this.plants.push(plant);
         this.occupied.add(`${col},${row}`);
-        this.spendSun(def.cost);
+        this.spendSun(this.plantCost(id));
+
+        // Золотой лист: следующая посадка будет дороже на 25 солнца
+        if (id === 'goldleaf') this.goldLeafPlanted++;
 
         // Карточка уходит на «отдых»
         this.cardReadyAt[id] = this.gameTime + def.recharge;
@@ -1265,6 +1278,14 @@ export class Game extends Scene
 
         // В обучении смотрим, тот ли это шаг
         if (this.isTutorial) this.onTutorialPlanted(id, row);
+    }
+
+    // Сколько стоит растение сейчас: у Золотого листа цена растёт с каждой посадкой
+    // (первая — 25, потом 50, 75 и так далее)
+    private plantCost (id: PlantId): number
+    {
+        if (id === 'goldleaf') return PLANTS.goldleaf.cost * (1 + this.goldLeafPlanted);
+        return PLANTS[id].cost;
     }
 
     // Золотой лист: делает клетку, куда его посадили, золотой (она начинает давать солнце,
