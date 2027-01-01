@@ -83,6 +83,8 @@ export class Game extends Scene
     // для растений, посаженных на них
     private sunTiles: Set<string> = new Set();
     private tileSunTimers: Map<Plant, number> = new Map();
+    // Слой, на котором нарисованы золотые клетки (перерисовывается, когда Золотой лист добавил новую)
+    private sunTilesGfx?: Phaser.GameObjects.Graphics;
     private cellW = CELL_W;
     private cellH = CELL_H;
 
@@ -127,7 +129,7 @@ export class Game extends Scene
     private shovelBg!: Phaser.GameObjects.Rectangle;
 
     // Когда карточка снова будет готова к посадке (время игры, мс)
-    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0, hotpotato: 0, sugarplum: 0, stunion: 0, stalia: 0 };
+    private cardReadyAt: Record<PlantId, number> = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0, hotpotato: 0, sugarplum: 0, stunion: 0, stalia: 0, goldleaf: 0 };
 
     // Что стоит на газоне и кто идёт
     private plants: Plant[] = [];
@@ -245,6 +247,7 @@ export class Game extends Scene
         // Затерянный город: запоминаем солнечные клетки (светлые плиты поля)
         this.sunTiles = new Set((this.level.sunTiles ?? []).map((tile) => `${tile.col},${tile.row}`));
         this.tileSunTimers.clear();
+        this.sunTilesGfx = undefined;
         this.waveIndex = -1;
         this.waveSpawned = 0;
         this.allSpawned = false;
@@ -262,7 +265,7 @@ export class Game extends Scene
         this.progressLabel = undefined;
         this.progressSpawnedZombies = 0;
         this.progressTotalZombies = this.level.waves.reduce((sum, wave) => sum + wave.order.length, 0);
-        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0, hotpotato: 0, sugarplum: 0, stunion: 0, stalia: 0 };
+        this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0, hotpotato: 0, sugarplum: 0, stunion: 0, stalia: 0, goldleaf: 0 };
 
         // Фон уровня на весь экран (двор, Древний Египет или пиратские моря)
         // Картинка Египта большая (4048×1750), поэтому подгоняем её под размер экрана.
@@ -400,10 +403,16 @@ export class Game extends Scene
     {
         if (!this.sunTiles.size) return;
 
-        const g = this.add.graphics().setDepth(9);
-        this.level.sunTiles?.forEach((tile) => {
-            const x = this.board.left + tile.col * this.cellW;
-            const y = this.board.top + tile.row * this.cellH;
+        if (!this.sunTilesGfx || !this.sunTilesGfx.scene) this.sunTilesGfx = this.add.graphics().setDepth(9);
+        const g = this.sunTilesGfx;
+        g.clear();
+
+        this.sunTiles.forEach((key) => {
+            const [colStr, rowStr] = key.split(',');
+            const col = Number(colStr);
+            const row = Number(rowStr);
+            const x = this.board.left + col * this.cellW;
+            const y = this.board.top + row * this.cellH;
             const w = this.cellW - 4;
             const h = this.cellH - 4;
 
@@ -692,6 +701,8 @@ export class Game extends Scene
         if (id === 'potatomine' && this.isWaterCell(col) && this.hasBridge(row)) return false;
         if (this.railCols.includes(col) && !this.hasCartAt(col, row)) return false;
         if (id === 'hotpotato' && !this.chilledPlantAt(col, row)) return false;
+        // Золотой лист — только в Затерянном городе и только на обычную (не золотую) клетку
+        if (id === 'goldleaf' && (!this.level.sunTiles || this.sunTiles.has(`${col},${row}`))) return false;
         return true;
     }
 
@@ -1243,6 +1254,9 @@ export class Game extends Scene
         // Горячая картошка сразу растапливает лёд вокруг и тает сама
         if (id === 'hotpotato') this.igniteHotPotato(plant);
 
+        // Золотой лист сразу делает клетку золотой и исчезает
+        if (id === 'goldleaf') this.goldLeaf(plant);
+
         // После посадки выбор сбрасывается, подсказка прячется
         this.selectedPlant = null;
         this.preview.setVisible(false);
@@ -1251,6 +1265,41 @@ export class Game extends Scene
 
         // В обучении смотрим, тот ли это шаг
         if (this.isTutorial) this.onTutorialPlanted(id, row);
+    }
+
+    // Золотой лист: делает клетку, куда его посадили, золотой (она начинает давать солнце,
+    // как подсолнух), потом сам тает и исчезает
+    private goldLeaf (plant: Plant)
+    {
+        const key = `${plant.col},${plant.row}`;
+
+        // Только в Затерянном городе и только если клетка ещё не золотая
+        if (this.level.sunTiles && !this.sunTiles.has(key))
+        {
+            this.sunTiles.add(key);
+            this.drawSunTiles();
+        }
+
+        // Золотой блик на клетке
+        const glow = this.add.circle(plant.sprite.x, plant.sprite.y, this.cellW * 0.45, 0xffd23f, 0.5).setDepth(44);
+        this.tweens.add({
+            targets: glow,
+            scale: 1.5,
+            alpha: 0,
+            duration: 450,
+            onComplete: () => glow.destroy()
+        });
+
+        // Лист тает и исчезает — он одноразовый
+        this.tweens.add({
+            targets: plant.sprite,
+            scale: plant.baseScale * 0.2,
+            alpha: 0,
+            duration: 420,
+            onComplete: () => {
+                if (!plant.isDead) plant.takeDamage(9999);
+            }
+        });
     }
 
     // Горячая картошка: растапливает лёд только у того растения, на котором сидит,

@@ -646,7 +646,7 @@ export const LEVELS: LevelDef[] = [
         map: 'lostcity',
         pickPlants: true,
         sunTiles: SUN_TILES,
-        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail', 'stalia'],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail', 'stalia', 'goldleaf'],
         waves: [
             {
                 order: ['zombie', 'zombie'],
@@ -686,7 +686,7 @@ export const LEVELS: LevelDef[] = [
         map: 'lostcity',
         pickPlants: true,
         sunTiles: SUN_TILES,
-        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail', 'stalia'],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail', 'stalia', 'goldleaf'],
         waves: [
             {
                 order: ['zombie', 'zombie', 'zombie'],
@@ -731,7 +731,7 @@ export const LEVELS: LevelDef[] = [
         map: 'lostcity',
         pickPlants: true,
         sunTiles: SUN_TILES,
-        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail', 'stalia'],
+        plants: ['sunflower', 'peashooter', 'wallnut', 'potatomine', 'cabbage', 'icelettuce', 'bopchoy', 'spikeweed', 'springbean', 'cherrypop', 'chilibean', 'zaptail', 'stalia', 'goldleaf'],
         waves: [
             {
                 order: ['zombie', 'zombie-cone', 'zombie'],

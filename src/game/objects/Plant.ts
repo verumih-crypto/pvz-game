@@ -108,7 +108,7 @@ export class Plant
         // Замёрзло насмерть — растение ничего не делает
         if (this.freezeStage >= FROST_WIND.stages) return;
 
-        if (this.id === 'wallnut' || this.id === 'icelettuce' || this.id === 'chilibean' || this.id === 'hotpotato')
+        if (this.id === 'wallnut' || this.id === 'icelettuce' || this.id === 'chilibean' || this.id === 'hotpotato' || this.id === 'goldleaf')
         {
             return;
         }
