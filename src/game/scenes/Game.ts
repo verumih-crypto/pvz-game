@@ -158,6 +158,14 @@ export class Game extends Scene
     // Бой уже проигран? Тогда не спавним больше ничего
     private gameOver = false;
 
+    // Ускорение боя в 2 раза кнопкой (музыка при этом идёт как обычно)
+    private speed2x = false;
+    // Время игры в мс: идёт в 2 раза быстрее, пока включено ускорение
+    private gameTime = 0;
+    // Кнопка ускорения, чтобы подсвечивать её, когда ускорение включено
+    private speedBg!: Phaser.GameObjects.Rectangle;
+    private speedLabel!: Phaser.GameObjects.Text;
+
     constructor ()
     {
         super('Game');
@@ -233,6 +241,11 @@ export class Game extends Scene
         this.gameOver = false;
         this.selectedPlant = null;
         this.shovelMode = false;
+        // Ускорение в начале боя всегда выключено, время идёт как обычно
+        this.speed2x = false;
+        this.gameTime = 0;
+        this.time.timeScale = 1;
+        this.tweens.timeScale = 1;
         this.cardReadyAt = { sunflower: 0, peashooter: 0, wallnut: 0, potatomine: 0, cabbage: 0, icelettuce: 0, bopchoy: 0, spikeweed: 0, springbean: 0, cherrypop: 0, chilibean: 0, zaptail: 0, hotpotato: 0, sugarplum: 0, stunion: 0 };
 
         // Фон уровня на весь экран (двор, Древний Египет или пиратские моря)
@@ -261,6 +274,7 @@ export class Game extends Scene
         this.createPlantCards();
         this.createShovelButton();
         this.createPauseButton();
+        this.createSpeedButton();
 
         // Клавиши P и Esc ставят игру на паузу
         this.input.keyboard?.on('keydown-P', () => this.pauseGame());
@@ -818,7 +832,7 @@ export class Game extends Scene
             container.on('pointerdown', () => {
                 if (this.gameOver) return;
                 if (!this.unlockedPlants.includes(id)) return;
-                if (this.time.now < this.cardReadyAt[id]) return;
+                if (this.gameTime < this.cardReadyAt[id]) return;
 
                 this.selectedPlant = this.selectedPlant === id ? null : id;
                 this.shovelMode = false;
@@ -859,7 +873,7 @@ export class Game extends Scene
     // Завеса «отдыха» на карточках тает, пока карточка не будет готова
     private updateCardCooldowns ()
     {
-        const now = this.time.now;
+        const now = this.gameTime;
 
         this.cards.forEach((card) => {
             const def = PLANTS[card.id];
@@ -1002,6 +1016,66 @@ export class Game extends Scene
         container.on('pointerdown', () => this.pauseGame());
     }
 
+    // Кнопка ускорения боя в 2 раза (слева от кнопки паузы)
+    private createSpeedButton ()
+    {
+        // Кнопка паузы занимает 108 точек у правого края; ставим эту на 10 точек левее
+        const x = this.scale.width - 74 - 54 - 10 - 70;
+        const y = 46;
+
+        const container = this.add.container(x, y).setDepth(70);
+
+        this.speedBg = this.add.rectangle(0, 0, 140, 44, 0x000000, 0.4).setStrokeStyle(2, 0xffffff, 0.7);
+        this.speedLabel = this.add.text(0, 0, 'Скорость x2', {
+            fontFamily: 'Arial Black', fontSize: 18, color: '#ffffff',
+            stroke: '#000000', strokeThickness: 4
+        }).setOrigin(0.5);
+
+        container.add([this.speedBg, this.speedLabel]);
+        container.setSize(140, 44);
+        container.setInteractive({ useHandCursor: true });
+        container.on('pointerdown', () => {
+            if (this.gameOver) return;
+            this.toggleSpeed();
+        });
+
+        this.refreshSpeedButton();
+    }
+
+    // Включить или выключить ускорение боя в 2 раза
+    private toggleSpeed ()
+    {
+        this.speed2x = !this.speed2x;
+
+        // В 2 раза быстрее идут таймеры, волны, задержки и анимации;
+        // скорость зомби, растений и солнц растёт в update за счёт ускоренного delta
+        const factor = this.speed2x ? 2 : 1;
+        this.time.timeScale = factor;
+        this.tweens.timeScale = factor;
+
+        playSound('pause');
+        this.refreshSpeedButton();
+    }
+
+    // Вид кнопки ускорения: включено — жёлтая рамка и надпись
+    private refreshSpeedButton ()
+    {
+        if (!this.speedBg || !this.speedLabel) return;
+
+        if (this.speed2x)
+        {
+            this.speedBg.setFillStyle(0x6b4423, 0.85);
+            this.speedBg.setStrokeStyle(3, 0xffe95c);
+            this.speedLabel.setColor('#ffe95c');
+        }
+        else
+        {
+            this.speedBg.setFillStyle(0x000000, 0.4);
+            this.speedBg.setStrokeStyle(2, 0xffffff, 0.7);
+            this.speedLabel.setColor('#ffffff');
+        }
+    }
+
     // Поставить бой на паузу и показать поверх него экран паузы
     private pauseGame ()
     {
@@ -1066,7 +1140,7 @@ export class Game extends Scene
         this.spendSun(def.cost);
 
         // Карточка уходит на «отдых»
-        this.cardReadyAt[id] = this.time.now + def.recharge;
+        this.cardReadyAt[id] = this.gameTime + def.recharge;
 
         // Звук посадки
         playSound('plant');
@@ -2273,6 +2347,10 @@ export class Game extends Scene
     update (_time: number, delta: number)
     {
         if (this.gameOver) return;
+
+        // Ускорение боя: весь бой идёт в 2 раза быстрее (музыка не ускоряется)
+        if (this.speed2x) delta *= 2;
+        this.gameTime += delta;
 
         // Карточки отдыхают и постепенно становятся готовыми
         this.updateCardCooldowns();
