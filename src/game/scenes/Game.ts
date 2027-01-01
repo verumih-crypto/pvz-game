@@ -67,6 +67,11 @@ export class Game extends Scene
 {
     private sunAmount: number = SUN.startAmount;
 
+    // Музыка двора: играет в обучении и на первых трёх уровнях
+    private music?: Phaser.Sound.BaseSound;
+    // Последний уровень (по счёту с нуля), где звучит музыка: 2 — это уровень 3
+    private static readonly MUSIC_LAST_INDEX = 2;
+
     // Какой уровень сейчас играется
     private levelIndex = 0;
     private level: LevelDef = LEVELS[0];
@@ -295,8 +300,38 @@ export class Game extends Scene
             }
         }
 
+        // Музыка двора: с обучения до уровня 3 включительно.
+        // Если браузер ещё не разрешил звук, запустим её после первого касания.
+        this.music = undefined;
+        if ((this.isTutorial || this.levelIndex <= Game.MUSIC_LAST_INDEX) && this.cache.audio.exists('front-lawn-theme'))
+        {
+            try
+            {
+                const music = this.sound.add('front-lawn-theme', { loop: true, volume: 0.35 });
+                this.music = music;
+
+                if (this.sound.locked)
+                {
+                    this.sound.once('unlocked', () => {
+                        if (this.music === music) music.play();
+                    });
+                }
+                else
+                {
+                    music.play();
+                }
+            }
+            catch
+            {
+                // Звук не завёлся — играем без музыки
+            }
+        }
+
         // Убираем всё с поля при выходе с экрана
         this.events.once('shutdown', () => {
+            this.music?.stop();
+            this.music?.destroy();
+            this.music = undefined;
             this.cabbages.forEach((cabbage) => cabbage.destroy());
             this.suns.forEach((sun) => sun.sprite.destroy());
             this.plants.forEach((plant) => plant.sprite.destroy());

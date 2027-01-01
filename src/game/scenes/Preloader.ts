@@ -58,6 +58,9 @@ export class Preloader extends Scene
         this.load.image('sugar-plum', 'sugar-plum.png');
         this.load.image('stunion', 'stunion.png');
 
+        // Музыка двора (играет в обучении и на первых трёх уровнях)
+        this.load.audio('front-lawn-theme', 'front-lawn-theme.ogg');
+
         // Лопата для выкапывания растений
         this.load.image('shovel', 'shovel.png');
         this.load.image('lawn-mower', 'lawn-mower.png');
