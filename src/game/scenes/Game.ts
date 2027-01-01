@@ -1173,19 +1173,30 @@ export class Game extends Scene
         });
     }
 
-    // Боп-чой бьёт кулаком ближайшего зомби в своём ряду рядом с собой
+    // Расстояние от боп-чоя до ближнего края зомби (до его тела, а не до середины картинки).
+    // Так удар достаёт зомби, который уже стоит вплотную к ореху на соседней клетке
+    private bopDistance (plant: Plant, zombie: Zombie): number
+    {
+        return Math.abs(zombie.sprite.x - plant.sprite.x) - zombie.sprite.displayWidth * 0.3;
+    }
+
+    // Боп-чой бьёт кулаком ближайшего зомби в своём ряду рядом с собой (в 2,5 клетки от себя вперёд и назад)
     private punchBopChoy (plant: Plant)
     {
+        const range = this.cellW * COMBAT.bopRangeCells + 0.5;
+
         let goal: Zombie | null = null;
+        let best = Infinity;
         for (const zombie of this.zombies)
         {
             if (zombie.isDead || zombie.row !== plant.row) continue;
-            const dist = zombie.sprite.x - plant.sprite.x;
-            // Бьёт на 1 целую клетку с половиной следующей вперёд и назад (от себя).
-            // Полпикселя про запас, чтобы зомби ровно в 1,5 клетки тоже получил удар
-            const range = this.cellW * COMBAT.bopRangeCells + 0.5;
-            if (dist < -range || dist > range) continue;
-            if (!goal || Math.abs(dist) < Math.abs(goal.sprite.x - plant.sprite.x)) goal = zombie;
+            const dist = this.bopDistance(plant, zombie);
+            if (dist > range) continue;
+            if (dist < best)
+            {
+                best = dist;
+                goal = zombie;
+            }
         }
 
         if (!goal) return;
@@ -2226,9 +2237,7 @@ export class Game extends Scene
             const zombieAhead = plant.id === 'bopchoy'
                 ? this.zombies.some((zombie) => {
                     if (zombie.isDead || zombie.row !== plant.row) return false;
-                    const dist = zombie.sprite.x - plant.sprite.x;
-                    const range = this.cellW * COMBAT.bopRangeCells + 0.5;
-                    return dist >= -range && dist <= range;
+                    return this.bopDistance(plant, zombie) <= this.cellW * COMBAT.bopRangeCells + 0.5;
                 })
                 : plant.id === 'spikeweed'
                     ? this.zombies.some((zombie) => {
