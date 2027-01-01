@@ -1,5 +1,5 @@
 import { Scene, GameObjects } from 'phaser';
-import { enterFullscreenOnTouch } from '../mobile';
+import { enterFullscreenOnTouch, isTouchDevice, toggleFullscreen } from '../mobile';
 
 // Главное меню: газон на фоне, название игры и подсказка «нажми».
 export class MainMenu extends Scene
@@ -57,12 +57,35 @@ export class MainMenu extends Scene
         settingsBg.on('pointerdown', openSettings);
         settingsText.on('pointerdown', openSettings);
 
+        // Кнопка полного экрана для телефонов (как F11 на компьютере):
+        // нажал — игра развернулась на весь экран, нажал ещё раз — вернулась как было
+        const fsBgX = this.scale.width - 145;
+        const fsBgY = 36;
+        const fullscreenBounds = { x: fsBgX, y: fsBgY, halfW: 135, halfH: 26 };
+
+        if (isTouchDevice())
+        {
+            const fsBg = this.add.rectangle(fsBgX, fsBgY, 270, 52, 0x6b4423, 0.95)
+                .setStrokeStyle(3, 0xd9a441)
+                .setInteractive({ useHandCursor: true });
+            const fsText = this.add.text(fsBgX, fsBgY, 'Полноэкранный режим', {
+                fontFamily: 'Arial Black', fontSize: 18, color: '#ffe95c',
+                stroke: '#3b2b00', strokeThickness: 4
+            }).setOrigin(0.5);
+            fsText.setInteractive({ useHandCursor: true });
+
+            fsBg.on('pointerdown', () => toggleFullscreen());
+            fsText.on('pointerdown', () => toggleFullscreen());
+        }
+
         // На телефоне первое касание разворачивает игру на весь экран
         this.input.once('pointerdown', () => enterFullscreenOnTouch());
 
         this.input.once('pointerdown', (pointer: { x: number; y: number }) => {
             // Щелчок по кнопке настроек обработан выше — он не открывает выбор уровней
             if (Math.abs(pointer.x - this.scale.width / 2) <= 130 && Math.abs(pointer.y - btnY) <= 26) return;
+            // Щелчок по кнопке полного экрана тоже не открывает выбор уровней
+            if (Math.abs(pointer.x - fullscreenBounds.x) <= fullscreenBounds.halfW && Math.abs(pointer.y - fullscreenBounds.y) <= fullscreenBounds.halfH) return;
             this.scene.start('LevelSelect');
         });
     }

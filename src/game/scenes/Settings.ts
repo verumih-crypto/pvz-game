@@ -1,5 +1,6 @@
 import { Scene } from 'phaser';
 import { DIFFICULTIES, DIFFICULTY_ORDER, DifficultyId, getDifficulty, setDifficulty } from '../difficulty';
+import { isTouchDevice, toggleFullscreen } from '../mobile';
 
 // Настройки игры: выбор сложности.
 // Открываются из главного меню или с экрана паузы; кнопка «Назад» возвращает туда же.
@@ -79,6 +80,24 @@ export class Settings extends Scene
 
             this.buttons.push({ id, bg });
         });
+
+        // На телефоне сверху справа — кнопка полного экрана (как F11 на компьютере)
+        if (isTouchDevice())
+        {
+            const fsX = this.scale.width - 145;
+            const fsY = 36;
+            const fsBg = this.add.rectangle(fsX, fsY, 270, 52, 0x6b4423, 0.95)
+                .setStrokeStyle(3, 0xd9a441)
+                .setInteractive({ useHandCursor: true });
+            const fsText = this.add.text(fsX, fsY, 'Полноэкранный режим', {
+                fontFamily: 'Arial Black', fontSize: 18, color: '#ffe95c',
+                stroke: '#3b2b00', strokeThickness: 4
+            }).setOrigin(0.5);
+            fsText.setInteractive({ useHandCursor: true });
+
+            fsBg.on('pointerdown', () => toggleFullscreen());
+            fsText.on('pointerdown', () => toggleFullscreen());
+        }
 
         // Кнопка «Назад» возвращает в меню или на паузу
         const back = this.add.container(cx, 410);

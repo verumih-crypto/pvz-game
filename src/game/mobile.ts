@@ -1,4 +1,4 @@
-// Помощь телефонам: разворот игры на весь экран по первому касанию.
+// Помощь телефонам: разворот игры на весь экран по первому касанию и кнопка полного экрана.
 // На компьютере ничего не делает.
 
 // Открыто ли на сенсорном устройстве (телефон, планшет)
@@ -33,4 +33,29 @@ export function enterFullscreenOnTouch (): void
     {
         // Не получилось — играем как есть
     }
+}
+
+// Кнопка «Полноэкранный режим» (как F11 на компьютере):
+// если игра уже на весь экран — выходит из него, иначе разворачивает игру.
+export function toggleFullscreen (): void
+{
+    if (document.fullscreenElement)
+    {
+        const doc = document as Document & { webkitExitFullscreen?: () => Promise<void> | void };
+        try
+        {
+            const result = doc.exitFullscreen?.() ?? doc.webkitExitFullscreen?.();
+            if (result && typeof (result as Promise<void>).then === 'function')
+            {
+                (result as Promise<void>).catch(() => { /* не получилось — не страшно */ });
+            }
+        }
+        catch
+        {
+            // Не получилось — играем как есть
+        }
+        return;
+    }
+
+    enterFullscreenOnTouch();
 }
