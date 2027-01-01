@@ -1237,7 +1237,9 @@ export class Game extends Scene
             {
                 if (zombie.isDead || zombie.isFlying || zombie.row !== lettuce.row) continue;
                 const dist = zombie.sprite.x - lettuce.sprite.x;
-                if (dist < -10 || dist > COMBAT.freezeRange) continue;
+                // Срабатывает, даже если зомби уже стоит на клетке салата (левее его центра),
+                // но не трогает зомби, который ушёл дальше влево
+                if (dist < -this.cellW * 0.6 || dist > COMBAT.freezeRange) continue;
                 if (!goal || zombie.sprite.x < goal.sprite.x) goal = zombie;
             }
 
@@ -2319,10 +2321,12 @@ export class Game extends Scene
         this.zombies.forEach((zombie) => {
             // Ищем растение в своём ряду, до которого зомби уже дотянулся ртом.
             // Колючку зомби не едят — просто идут по ней.
-            // Зомби на чайке пролетает над миной и ледяным салатом — не ест их
+            // Зомби на чайке пролетает над миной и ледяным салатом — не ест их.
+            // Едим только то, что впереди (слева): растение позади зомби он не замечает
             const target = this.plants.find((plant) => {
                 if (plant.row !== zombie.row || plant.isDead || plant.id === 'spikeweed') return false;
                 if (zombie.isFlying && (plant.id === 'potatomine' || plant.id === 'icelettuce')) return false;
+                if (plant.sprite.x > zombie.sprite.x) return false;
                 const rightEdge = plant.sprite.x + plant.sprite.displayWidth * 0.35;
                 return zombie.biteX <= rightEdge;
             });
