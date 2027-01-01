@@ -1181,8 +1181,9 @@ export class Game extends Scene
         {
             if (zombie.isDead || zombie.row !== plant.row) continue;
             const dist = zombie.sprite.x - plant.sprite.x;
-            // Бьёт на 1 целую клетку с половиной следующей вперёд и назад
-            const range = this.cellW * COMBAT.bopRangeCells;
+            // Бьёт на 1 целую клетку с половиной следующей вперёд и назад (от себя).
+            // Полпикселя про запас, чтобы зомби ровно в 1,5 клетки тоже получил удар
+            const range = this.cellW * COMBAT.bopRangeCells + 0.5;
             if (dist < -range || dist > range) continue;
             if (!goal || Math.abs(dist) < Math.abs(goal.sprite.x - plant.sprite.x)) goal = zombie;
         }
@@ -2226,7 +2227,7 @@ export class Game extends Scene
                 ? this.zombies.some((zombie) => {
                     if (zombie.isDead || zombie.row !== plant.row) return false;
                     const dist = zombie.sprite.x - plant.sprite.x;
-                    const range = this.cellW * COMBAT.bopRangeCells;
+                    const range = this.cellW * COMBAT.bopRangeCells + 0.5;
                     return dist >= -range && dist <= range;
                 })
                 : plant.id === 'spikeweed'
