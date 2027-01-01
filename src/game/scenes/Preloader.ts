@@ -60,6 +60,11 @@ export class Preloader extends Scene
         this.load.image('stalia', 'stalia.png');
         this.load.image('gold-leaf', 'gold-leaf.png');
 
+        // Текстуры солнца, горошины и взрыва «БУМ!» (картинки из PvZ)
+        this.load.image('sun-src', 'sun.png');
+        this.load.image('pea-src', 'pea.png');
+        this.load.image('boom', 'boom.png');
+
         // Музыка двора (играет в обучении и на первых трёх уровнях)
         this.load.audio('front-lawn-theme', 'front-lawn-theme.ogg');
 
@@ -76,8 +81,10 @@ export class Preloader extends Scene
 
     create ()
     {
-        this.createSunTexture();
-        this.createPeaTexture();
+        // Солнце и горошину из картинок уменьшаем до прежних размеров (80 и 18 точек),
+        // чтобы все старые размеры и масштабы в игре остались как были
+        this.createScaledTexture('sun', 'sun-src', 80);
+        this.createScaledTexture('pea', 'pea-src', 18);
         this.createCabbageTexture();
         this.createPirateBackground();
         this.createWildWestBackground();
@@ -244,52 +251,16 @@ export class Preloader extends Scene
         g.destroy();
     }
 
-    // Горошина: зелёный шарик. Рисуем кодом, картинка не нужна.
-    private createPeaTexture ()
+    // Уменьшенная копия загруженной картинки (квадрат size × size)
+    private createScaledTexture (key: string, sourceKey: string, size: number)
     {
-        const size = 18;
-        const c = size / 2;
-        const g = this.make.graphics({ x: 0, y: 0 }, false);
+        const source = this.textures.get(sourceKey).getSourceImage() as HTMLImageElement;
+        const texture = this.textures.createCanvas(key, size, size);
+        if (!texture) return;
 
-        g.fillStyle(0x8bd94a, 1);
-        g.fillCircle(c, c, 7);
-        g.lineStyle(2, 0x2f6b12, 1);
-        g.strokeCircle(c, c, 7);
-        g.fillStyle(0xd6ff9e, 0.9);
-        g.fillCircle(c - 2, c - 2, 2.5);
-
-        g.generateTexture('pea', size, size);
-        g.destroy();
-    }
-
-    // Рисуем солнце кодом: жёлтый круг с лучами. Позже заменим картинкой.
-    private createSunTexture ()
-    {
-        const size = 80;
-        const center = size / 2;
-        const g = this.make.graphics({ x: 0, y: 0 }, false);
-
-        // Лучи
-        g.fillStyle(0xffd53d, 1);
-        for (let i = 0; i < 12; i++)
-        {
-            const angle = (Math.PI * 2 * i) / 12;
-            const x1 = center + Math.cos(angle - 0.14) * 22;
-            const y1 = center + Math.sin(angle - 0.14) * 22;
-            const x2 = center + Math.cos(angle + 0.14) * 22;
-            const y2 = center + Math.sin(angle + 0.14) * 22;
-            const x3 = center + Math.cos(angle) * 38;
-            const y3 = center + Math.sin(angle) * 38;
-            g.fillTriangle(x1, y1, x2, y2, x3, y3);
-        }
-
-        // Сам круг
-        g.fillStyle(0xffe95c, 1);
-        g.fillCircle(center, center, 24);
-        g.lineStyle(3, 0xffb300, 1);
-        g.strokeCircle(center, center, 24);
-
-        g.generateTexture('sun', size, size);
-        g.destroy();
+        const ctx = texture.context;
+        ctx.clearRect(0, 0, size, size);
+        ctx.drawImage(source, 0, 0, size, size);
+        texture.refresh();
     }
 }

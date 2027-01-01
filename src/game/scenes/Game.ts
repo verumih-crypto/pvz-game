@@ -1597,7 +1597,8 @@ export class Game extends Scene
         // Вишня исчезает и освобождает клетку
         plant.takeDamage(9999);
 
-        // Большая вспышка: жёлтый круг, красное пламя и серый дым
+        // Картинка «БУМ!» на весь взрыв (3×3 клетки) и вспышка с дымом
+        this.showBoom(x, y, this.cellW * 2.8);
         const flash = this.add.circle(x, y, 34, 0xffe066, 0.95).setDepth(45);
         const fire = this.add.circle(x, y, 26, 0xff5a1a, 0.9).setDepth(44);
         const smoke = this.add.circle(x, y, 20, 0x333333, 0.45).setDepth(43);
@@ -1783,7 +1784,8 @@ export class Game extends Scene
             // Зомби-едок взрывается
             zombie.takeDamage(9999);
 
-            // Оранжевая вспышка и облако газа
+            // Картинка «БУМ!», оранжевая вспышка и облако газа
+            this.showBoom(x, y, this.cellW * 1.3);
             const flash = this.add.circle(x, y, 22, 0xffb347, 0.95).setDepth(45);
             const fire = this.add.circle(x, y, 15, 0xff5a1a, 0.9).setDepth(44);
             const gas = this.add.circle(x + 18, y, 26, 0xb4e08c, 0.4).setDepth(43);
@@ -1815,6 +1817,27 @@ export class Game extends Scene
         });
     }
 
+    // Картинка «БУМ!» на месте взрыва: появляется, немного растёт и тает.
+    // width — итоговая ширина картинки на экране в точках
+    private showBoom (x: number, y: number, width: number)
+    {
+        if (!this.textures.exists('boom')) return;
+
+        const boom = this.add.image(x, y, 'boom').setDepth(46);
+        const fit = width / boom.width;
+        boom.setScale(fit * 0.65);
+        boom.setAngle(Math.round(Math.random() * 24 - 12));
+
+        this.tweens.add({
+            targets: boom,
+            scale: fit,
+            alpha: 0,
+            duration: 420,
+            ease: 'Quad.Out',
+            onComplete: () => boom.destroy()
+        });
+    }
+
     // Взрыв мины: гибнут зомби рядом, мина исчезает, вспышка и звук
     private explodeMine (mine: Plant)
     {
@@ -1833,7 +1856,8 @@ export class Game extends Scene
         // Мина исчезает и освобождает клетку
         mine.takeDamage(9999);
 
-        // Вспышка взрыва: яркий круг быстро растёт и тает
+        // Картинка «БУМ!» и вспышка: быстро растут и тают
+        this.showBoom(x, y, this.cellW * 1.15);
         const flash = this.add.circle(x, y, 18, 0xffd23d, 0.95).setDepth(45);
         const fire = this.add.circle(x, y, 12, 0xff7a1a, 0.9).setDepth(44);
 
