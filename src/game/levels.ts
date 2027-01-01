@@ -36,16 +36,16 @@ export type LevelDef = {
     sunTiles?: { col: number; row: number }[];
 };
 
-// Солнечные клетки Затерянного города: все светлые плиты поля 9 × 5
-// (на карте они чередуются с тёмными, как шахматка)
-export const SUN_TILES: { col: number; row: number }[] = [];
-for (let row = 0; row < 5; row++)
-{
-    for (let col = 0; col < 9; col++)
-    {
-        if ((col + row) % 2 === 1) SUN_TILES.push({ col, row });
-    }
-}
+// Солнечные клетки Затерянного города: несколько золотых клеток вразброс по полю
+// (не шахматка). Если посадить на такую клетку растение, она сама даёт солнце, как подсолнух
+export const SUN_TILES: { col: number; row: number }[] = [
+    { col: 1, row: 0 },
+    { col: 5, row: 1 },
+    { col: 8, row: 0 },
+    { col: 2, row: 2 },
+    { col: 6, row: 3 },
+    { col: 3, row: 4 }
+];
 
 // Все уровни игры. Первый открыт всегда, следующие — после победы на прошлом.
 export const LEVELS: LevelDef[] = [

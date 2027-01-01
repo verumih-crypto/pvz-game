@@ -338,10 +338,19 @@ export class Game extends Scene
         this.level.sunTiles?.forEach((tile) => {
             const x = this.board.left + tile.col * this.cellW;
             const y = this.board.top + tile.row * this.cellH;
-            g.fillStyle(0xffe46b, 0.14);
-            g.fillRect(x + 2, y + 2, this.cellW - 4, this.cellH - 4);
-            g.lineStyle(2, 0xffe46b, 0.6);
-            g.strokeRect(x + 2, y + 2, this.cellW - 4, this.cellH - 4);
+            const w = this.cellW - 4;
+            const h = this.cellH - 4;
+
+            // Яркая золотая плитка, чтобы её было хорошо видно на фоне карты
+            g.fillStyle(0xffd23f, 0.4);
+            g.fillRect(x + 2, y + 2, w, h);
+            g.lineStyle(3, 0xffe46b, 0.95);
+            g.strokeRect(x + 2, y + 2, w, h);
+
+            // Блик-ромбик в центре плитки
+            g.fillStyle(0xfff3a8, 0.75);
+            g.fillTriangle(x + 2 + w / 2, y + 2 + h * 0.28, x + 2 + w * 0.68, y + 2 + h / 2, x + 2 + w / 2, y + 2 + h * 0.72);
+            g.fillTriangle(x + 2 + w / 2, y + 2 + h * 0.28, x + 2 + w * 0.32, y + 2 + h / 2, x + 2 + w / 2, y + 2 + h * 0.72);
         });
     }
 
