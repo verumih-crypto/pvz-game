@@ -2308,9 +2308,11 @@ export class Game extends Scene
         // 2. Зомби: идут или едят растение на пути
         this.zombies.forEach((zombie) => {
             // Ищем растение в своём ряду, до которого зомби уже дотянулся ртом.
-            // Колючку зомби не едят — просто идут по ней
+            // Колючку зомби не едят — просто идут по ней.
+            // Зомби на чайке пролетает над миной и ледяным салатом — не ест их
             const target = this.plants.find((plant) => {
                 if (plant.row !== zombie.row || plant.isDead || plant.id === 'spikeweed') return false;
+                if (zombie.isFlying && (plant.id === 'potatomine' || plant.id === 'icelettuce')) return false;
                 const rightEdge = plant.sprite.x + plant.sprite.displayWidth * 0.35;
                 return zombie.biteX <= rightEdge;
             });
