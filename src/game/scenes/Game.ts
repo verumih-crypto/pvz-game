@@ -1163,8 +1163,9 @@ export class Game extends Scene
         this.plants.forEach((mine) => {
             if (mine.id !== 'potatomine' || !mine.armed || mine.isDead || mine.isFrozen) return;
 
+            // Летающий зомби (на чайке) пролетает над миной — она на нём не взрывается
             const trigger = this.zombies.some((zombie) => {
-                if (zombie.isDead || zombie.row !== mine.row) return false;
+                if (zombie.isDead || zombie.isFlying || zombie.row !== mine.row) return false;
                 return Math.abs(zombie.sprite.x - mine.sprite.x) <= COMBAT.mineRange;
             });
 
@@ -1207,11 +1208,12 @@ export class Game extends Scene
         this.plants.forEach((lettuce) => {
             if (lettuce.id !== 'icelettuce' || lettuce.isDead || lettuce.isFrozen) return;
 
-            // Ищем ближайшего живого зомби своего ряда, который ещё не прошёл салат
+            // Ищем ближайшего живого зомби своего ряда, который ещё не прошёл салат.
+            // Летающий зомби (на чайке) над салатом не замерзает — салат его не трогает
             let goal: Zombie | null = null;
             for (const zombie of this.zombies)
             {
-                if (zombie.isDead || zombie.row !== lettuce.row) continue;
+                if (zombie.isDead || zombie.isFlying || zombie.row !== lettuce.row) continue;
                 const dist = zombie.sprite.x - lettuce.sprite.x;
                 if (dist < -10 || dist > COMBAT.freezeRange) continue;
                 if (!goal || zombie.sprite.x < goal.sprite.x) goal = zombie;
@@ -1521,9 +1523,9 @@ export class Game extends Scene
         const x = mine.sprite.x;
         const y = mine.sprite.y;
 
-        // Бьём всех зомби своего ряда в радиусе взрыва
+        // Бьём всех зомби своего ряда в радиусе взрыва (летающих на чайке не задевает)
         this.zombies.forEach((zombie) => {
-            if (zombie.isDead || zombie.row !== mine.row) return;
+            if (zombie.isDead || zombie.isFlying || zombie.row !== mine.row) return;
             if (Math.abs(zombie.sprite.x - x) <= COMBAT.mineBlast)
             {
                 zombie.takeDamage(COMBAT.mineDamage);
@@ -1957,10 +1959,7 @@ export class Game extends Scene
         const bottom = this.board.top + (zombieRow + 1) * this.cellH - STAND.bottomGap;
         const y = bottom - def.height / 2;
 
-        // Левый берег (граница суши и воды): долетев до него, чайка отпускает зомби
-        const shoreX = this.board.left + this.cellW * WATER.from;
-
-        const zombie = new Zombie(this, id, zombieRow, this.board.right + 40, y, this.board.left, def.flying ? shoreX : null);
+        const zombie = new Zombie(this, id, zombieRow, this.board.right + 40, y, this.board.left);
 
         // На выбранной сложности зомби крепче/слабее и идут быстрее/медленнее
         if (!this.isTutorial)

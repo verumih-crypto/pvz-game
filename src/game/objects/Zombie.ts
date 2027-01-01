@@ -22,25 +22,19 @@ export class Zombie
     private slowFactor = 1;
     // Где левый край поля: дойдя туда, зомби выигрывает
     private houseX: number;
-    // Летающий зомби (на чайке): пока летит — не ест растения и перелетает воду
+    // Летающий зомби (на чайке): всегда летит и перелетает воду,
+    // но растение на пути останавливает его — он ест его
     private flying: boolean;
-    // Где зомби стоит по высоте, когда идёт по земле (летящий чуть поднят)
-    private groundY: number;
-    // Где левый берег (X): долетев туда, чайка отпускает зомби, или null
-    private landX: number | null;
-
-    constructor (scene: Scene, id: ZombieId, row: number, x: number, y: number, boardLeft: number = BOARD.left, landX: number | null = null)
+    constructor (scene: Scene, id: ZombieId, row: number, x: number, y: number, boardLeft: number = BOARD.left)
     {
         this.scene = scene;
         this.row = row;
         this.houseX = boardLeft;
-        this.landX = landX;
 
         const def = ZOMBIES[id];
         this.hp = def.hp;
         this.speed = def.speed;
         this.flying = !!def.flying;
-        this.groundY = y;
 
         // Летящий зомби висит чуть выше земли
         if (this.flying) y -= 10;
@@ -81,35 +75,6 @@ export class Zombie
     get isFlying ()
     {
         return this.flying;
-    }
-
-    // Чайка отпустила зомби на берег: он опускается на землю и идёт как обычный
-    private land ()
-    {
-        this.flying = false;
-
-        const sprite = this.sprite;
-        this.scene.tweens.killTweensOf(sprite);
-        sprite.setAngle(0);
-
-        // Плавно опускается на землю, потом снова начинает покачиваться при ходьбе
-        this.scene.tweens.add({
-            targets: sprite,
-            y: this.groundY,
-            duration: 240,
-            ease: 'Bounce.Out',
-            onComplete: () => {
-                if (this.dying) return;
-                this.scene.tweens.add({
-                    targets: sprite,
-                    angle: { from: -2, to: 2 },
-                    duration: 900,
-                    yoyo: true,
-                    repeat: -1,
-                    ease: 'Sine.InOut'
-                });
-            }
-        });
     }
 
     // Где у зомби рот (левая часть картинки — он смотрит влево)
@@ -187,13 +152,11 @@ export class Zombie
             }
         }
 
-        // Летающий зомби: летит над водой и растениями, пока не долетит до берега
-        if (this.flying)
+        // Летающий зомби всегда летит. Если на пути нет растения — летит дальше,
+        // а если встретил растение — останавливается и ест его, как обычный зомби
+        if (this.flying && !targetPlant)
         {
             this.sprite.x -= (this.speed * this.slowFactor * delta) / 1000;
-
-            if (this.landX !== null && this.sprite.x <= this.landX) this.land();
-
             return this.sprite.x < this.houseX - 30;
         }
 
