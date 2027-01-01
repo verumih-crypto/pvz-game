@@ -1180,7 +1180,7 @@ export class Game extends Scene
         return Math.abs(zombie.sprite.x - plant.sprite.x) - zombie.sprite.displayWidth * 0.3;
     }
 
-    // Боп-чой бьёт кулаком ближайшего зомби в своём ряду рядом с собой (в 2,5 клетки от себя вперёд и назад)
+    // Боп-чой бьёт кулаком ближайшего зомби в своём ряду рядом с собой (в 1,5 клетки от себя вперёд и назад)
     private punchBopChoy (plant: Plant)
     {
         const range = this.cellW * COMBAT.bopRangeCells + 0.5;
